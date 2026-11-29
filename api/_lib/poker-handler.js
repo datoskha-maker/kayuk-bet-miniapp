@@ -31,7 +31,7 @@ export default async function handler(req, res) {
       if (error) return send(res, 500, { error: 'Не удалось загрузить комнату' });
       if (!room) return send(res, 404, { error: 'Комната не найдена' });
       const { data: seats, error: seatsError } = await supabase.from('poker_room_players')
-        .select('id,user_id,seat,joined_at').eq('room_id', room.id).order('seat');
+        .select('id,user_id,seat,joined_at,avatar_id').eq('room_id', room.id).order('seat');
       if (seatsError) return send(res, 500, { error: 'Не удалось загрузить игроков' });
       const ids = (seats || []).map(s => s.user_id);
       const { data: players, error: playersError } = ids.length
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
       const { data: myGameSeat } = game ? await supabase.from('poker_game_players').select('hole_cards,stack,street_contribution,last_action').eq('game_id', game.id).eq('user_id', profile.id).maybeSingle() : { data: null };
       return send(res, 200, { room, game, game_players: gamePlayers || [], my_game_seat: myGameSeat, players: (seats || []).map(s => {
         const p = (players || []).find(x => x.id === s.user_id);
-        return { ...s, name: p?.display_name || p?.username || 'Игрок', is_me: s.user_id === profile.id };
+        return { ...s, name: p?.display_name || p?.username || 'Игрок', avatar_id: s.avatar_id || 'mr-incredible', is_me: s.user_id === profile.id };
       }), me: profile.id });
     }
 
@@ -96,6 +96,8 @@ export default async function handler(req, res) {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   if (!body || typeof body !== 'object') return send(res, 400, { error: 'Некорректный запрос' });
 
+  const allowedAvatars = ['mr-incredible','elastigirl','violet','dash','jack-jack','frozone','buddy'];
+  const avatarId = allowedAvatars.includes(String(body.avatar_id || '')) ? String(body.avatar_id) : 'mr-incredible';
   let result;
   if (body.action === 'create') {
     const capacity = Number(body.capacity);
@@ -161,6 +163,13 @@ export default async function handler(req, res) {
     const message = String(result.error.message || 'Poker action failed');
     console.warn('[poker]', result.error.code, message);
     return send(res, /не найден|уже находишься|нет свободных мест|уже запускается|нельзя покинуть|не находишься|должно быть|сейчас ход|нельзя чекнуть|минимальное повышение|недостаточно фишек|нет ставки|уже не можешь|активная раздача|не участник|повышение не переоткрыто|минимальная ставка|новая ставка должна быть выше|ставка уже открыта/i.test(message) ? 409 : 500, { error: message });
+  }
+  if (['create','join'].includes(body.action)) {
+    const joinedRoomId = String(result.data?.room_id || result.data?.id || '');
+    if (!/^[0-9a-f-]{36}$/i.test(joinedRoomId)) return send(res, 500, { error: 'Комната создана, но не удалось определить её ID для сохранения персонажа' });
+    const { error: avatarError } = await supabase.from('poker_room_players')
+      .update({ avatar_id: avatarId }).eq('room_id', joinedRoomId).eq('user_id', profile.id);
+    if (avatarError) return send(res, 500, { error: 'Не удалось сохранить выбранного персонажа за столом' });
   }
   return send(res, 200, { ok: true, ...result.data });
 }
