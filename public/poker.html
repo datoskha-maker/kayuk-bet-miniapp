@@ -113,7 +113,7 @@ try{
 renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 scene=new THREE.Scene();scene.background=new THREE.Color('#100b07');scene.fog=new THREE.Fog('#100b07',12,28);
-camera=new THREE.PerspectiveCamera(42,1,.1,80);camera.position.set(0,3.75,12.845);camera.lookAt(0,.52,-.2);
+camera=new THREE.PerspectiveCamera(42,1,.1,80);camera.position.set(0,4.5,12.845);camera.lookAt(0,.76,-.2);
 scene.add(new THREE.HemisphereLight(0xffe4bd,0x15100b,1.45));
 const key=new THREE.SpotLight(0xffd18a,100,24,Math.PI/4,.45,1.2);key.position.set(-2.2,7,3);key.target.position.set(0,0,-.3);key.castShadow=true;scene.add(key,key.target);
 const fill=new THREE.PointLight(0x87b8d5,26,18);fill.position.set(4,4,-3);scene.add(fill);
@@ -160,7 +160,7 @@ seatAngles.forEach((angle,index)=>{
  const card2=card1.clone();card2.position.x=.14;card2.rotation.y=.12;slot.add(card2);
  tableGroup.add(slot);pokerSeatSlots.push(slot);
 });
-function resize(){const stage=canvas.parentElement;const w=Math.max(1,stage?.clientWidth||window.innerWidth),h=Math.max(1,stage?.clientHeight||window.innerHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(0,3.75,12.845);camera.lookAt(0,.52,-.2)}
+function resize(){const stage=canvas.parentElement;const w=Math.max(1,stage?.clientWidth||window.innerWidth),h=Math.max(1,stage?.clientHeight||window.innerHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(0,4.5,12.845);camera.lookAt(0,.76,-.2)}
 window.poker3dResize=resize;window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas.parentElement);resize();
 window.poker3dUpdate=(game,mySeat,players,gps)=>{if(!game)return;const board=game.board||[];board.forEach((card,i)=>{if(i<5){boardCards[i].userData.face.material.map=cardTexture((card[0]==='T'?'10':card[0])+({'s':'♠','h':'♥','d':'♦','c':'♣'}[card[1]]||''),false);boardCards[i].userData.face.material.needsUpdate=true;boardCards[i].visible=true}});for(let i=board.length;i<5;i++){boardCards[i].visible=false}const holes=mySeat?.hole_cards||[];holes.forEach((card,i)=>{if(i<2){holeCards[i].userData.face.material.map=cardTexture((card[0]==='T'?'10':card[0])+({'s':'♠','h':'♥','d':'♦','c':'♣'}[card[1]]||''),false);holeCards[i].userData.face.material.needsUpdate=true}})};
 let previous=performance.now();function animate(){requestAnimationFrame(animate);const t=performance.now()*.001;const dt=Math.min(.04,(performance.now()-previous)/1000);previous=performance.now();key.intensity=95+Math.sin(t*1.25)*4;tableGroup.rotation.y=Math.sin(t*.12)*.008;chipStacks.forEach((s,i)=>{s.rotation.y=Math.sin(t*.22+i)*.008});renderer.render(scene,camera)}animate();
