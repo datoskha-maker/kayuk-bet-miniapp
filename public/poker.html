@@ -168,13 +168,13 @@ function syncPokerAvatars(players,mySeat){
     scene.add(root);
     playerBodies.set(id,root);
    }
-   const seat=Math.max(1,Math.min(6,Number(p.seat)||1));
-   const angle=(seat-1)/6*Math.PI*2;
-   const x=Math.sin(angle)*3.55;
-   const z=-Math.cos(angle)*2.12;
-   root.position.set(x,root.userData.baseY,z);
-   // Turn each character toward the center of the poker table.
-   root.rotation.y=Math.atan2(-x,-z);
+   // Keep opponent models inside the portrait first-person camera frame.
+   // Their order matches the visible nameplates above the far side of the table.
+   const spacing=desired.length===1?0:Math.min(2.35,4.7/(desired.length-1));
+   const index=desired.indexOf(p);
+   const x=(index-(desired.length-1)/2)*spacing;
+   root.position.set(x,root.userData.baseY,-3.55);
+   root.rotation.y=Math.atan2(-x,3.55);
    root.visible=true;
   });
  }).catch(e=>{console.error('Buddy GLB load failed',e);if(typeof toast==='function')toast('Не удалось загрузить 3D-модель Бадди')});
