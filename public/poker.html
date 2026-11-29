@@ -31,6 +31,20 @@
 .rotate-poker-card p{font-size:12px;line-height:1.6;color:#c1cbd6;margin:10px 0 0}
 @media (orientation:portrait){#tableScreen:not(.hide) .rotate-poker-screen{display:flex}}
 @media (orientation:landscape){#tableScreen:not(.hide) .rotate-poker-screen{display:none}}
+</style><style>
+/* Landscape poker UI refinements */
+#fpOpponents .fp-opponent{transform:scale(.6);transform-origin:top center}
+#actionPanel.fp-actions{left:14px;right:14px;bottom:62px;width:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);grid-template-areas:"turn turn" "primary secondary";align-items:center;gap:7px;padding:7px 9px}
+#actionPanel.fp-actions.hide{display:none}
+#actionPanel .fp-turn{grid-area:turn;margin:0;text-align:center}
+#actionPanel .fp-action-row{grid-area:primary;display:flex;gap:6px;min-width:0}
+#actionPanel .fp-bet-controls{grid-area:secondary;display:flex;gap:5px;align-items:stretch;min-width:0;margin:0}
+#actionPanel .fp-bet-controls input{width:clamp(48px,8vw,76px);min-width:0;flex:0 1 76px;padding:7px 3px;font-size:10px}
+#actionPanel .fp-action{min-width:0;padding:9px 3px;font-size:9px}
+@media (orientation:landscape) and (max-height:520px){
+ #actionPanel.fp-actions{bottom:58px;padding:5px 7px;gap:5px}
+ #actionPanel .fp-action{padding:7px 2px;font-size:8px}
+}
 </style></head><body><div class="wrap" id="lobby">
 <header class="top"><button class="back" onclick="location.href='/casino.html'">← КАЗИНО</button><div class="brand">KAYUK <span>POKER</span></div><div style="width:55px"></div></header>
 <h1 class="heading">Выбери свой стол</h1><p class="sub">Создай покерную комнату для друзей или присоединись к уже открытой. Игра начнётся автоматически, когда все места будут заняты.</p>
