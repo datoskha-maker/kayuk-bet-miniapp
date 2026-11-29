@@ -148,7 +148,7 @@ const dealer=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.035,32),new THRE
 const potLabel=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.34),new THREE.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=256;c.height=90;const x=c.getContext('2d');x.fillStyle='#d5b16a';x.font='bold 32px Arial';x.textAlign='center';x.fillText('POT',128,58);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})(),transparent:true,opacity:.75}));potLabel.rotation.x=-Math.PI/2;potLabel.position.set(0,.62,-.3);tableGroup.add(potLabel);
 // Six player-seat placeholders, distributed around the oval table.
 const pokerSeatSlots=[];
-const seatAngles=[Math.PI/2,Math.PI/6,-Math.PI/6,-Math.PI/2,-5*Math.PI/6,5*Math.PI/6];
+const seatAngles=[0,Math.PI/3,2*Math.PI/3,Math.PI,4*Math.PI/3,5*Math.PI/3];
 function makeSeatLabel(index){const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.clearRect(0,0,256,96);g.fillStyle='#080b0cdd';g.strokeStyle='#c9a45b';g.lineWidth=4;g.beginPath();g.roundRect(8,8,240,80,18);g.fill();g.stroke();g.textAlign='center';g.fillStyle='#e7d19a';g.font='bold 27px Arial';g.fillText('МЕСТО '+(index+1),128,43);g.fillStyle='#9f967f';g.font='20px Arial';g.fillText('СВОБОДНО',128,69);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 seatAngles.forEach((angle,index)=>{
  const x=Math.sin(angle)*2.65,z=-Math.cos(angle)*1.78;
