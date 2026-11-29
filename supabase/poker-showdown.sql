@@ -121,6 +121,7 @@ declare
   v_previous bigint:=0;
   v_layer bigint;
   v_paid bigint:=0;
+  v_refund bigint:=0;
   v_all_winners uuid[]:=array[]::uuid[];
   v_share bigint;
   v_remainder bigint;
@@ -135,14 +136,18 @@ begin
     select distinct hand_contribution as cap from public.poker_game_players
     where game_id=v_game.id and hand_contribution>0 order by cap
   loop
+    select (v_level.cap-v_previous)*count(*) into v_layer
+      from public.poker_game_players where game_id=v_game.id and hand_contribution>=v_level.cap;
     select array_agg(user_id) into v_eligible from public.poker_game_players
      where game_id=v_game.id and hand_contribution>=v_level.cap and not folded;
     if coalesce(cardinality(v_eligible),0)=0 then
+      update public.poker_game_players
+        set stack=stack+(v_level.cap-v_previous)
+        where game_id=v_game.id and hand_contribution>=v_level.cap;
+      v_refund:=v_refund+v_layer;
       v_previous:=v_level.cap;
       continue;
     end if;
-    select (v_level.cap-v_previous)*count(*) into v_layer
-      from public.poker_game_players where game_id=v_game.id and hand_contribution>=v_level.cap;
     v_best:=-1; v_winners:=array[]::uuid[];
     for v_player in
       select user_id,seat,hole_cards from public.poker_game_players
@@ -170,6 +175,8 @@ begin
     v_previous:=v_level.cap;
   end loop;
 
+  update public.poker_games set pot=greatest(0,pot-v_refund)
+    where id=v_game.id;
   update public.poker_room_players rp set stack=gp.stack
    from public.poker_game_players gp
    where gp.game_id=v_game.id and gp.user_id=rp.user_id and rp.room_id=p_room_id;
@@ -177,7 +184,7 @@ begin
    where game_id=v_game.id;
   update public.poker_games set status='complete',current_turn_seat=null,action_deadline=null,
     last_action='showdown_complete',updated_at=now() where id=v_game.id;
-  return jsonb_build_object('settled',true,'pot',v_game.pot,'paid',v_paid,'winners',v_all_winners,'board',v_game.board);
+  return jsonb_build_object('settled',true,'pot',v_game.pot-v_refund,'paid',v_paid,'refund',v_refund,'winners',v_all_winners,'board',v_game.board);
 end;
 $$;
 
