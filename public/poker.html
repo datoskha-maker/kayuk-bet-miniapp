@@ -133,34 +133,41 @@ function loadBuddyModel(){
 }
 function syncPokerAvatars(players,mySeat){
  latestPokerPlayers=Array.isArray(players)?players:[];
- // The API's my_game_seat intentionally omits seat; derive it from the room membership row.
- const me=latestPokerPlayers.find(p=>p.is_me);
- const own=Number(me?.seat||0);
  const desired=latestPokerPlayers.filter(p=>!p.is_me && p.avatar_id==='buddy');
  const ids=new Set(desired.map(p=>String(p.user_id||p.id||p.seat)));
- playerBodies.forEach((model,id)=>{if(!ids.has(id)){scene.remove(model);playerBodies.delete(id)}});
+ playerBodies.forEach((root,id)=>{if(!ids.has(id)){scene.remove(root);playerBodies.delete(id)}});
  if(!desired.length)return;
  loadBuddyModel().then(()=>{
-  desired.forEach(p=>{
+  // Place opponents on the visible far side of the table, within the portrait camera frame.
+  const spacing=desired.length===1?0:Math.min(2.65,5.3/(desired.length-1));
+  desired.forEach((p,index)=>{
    const id=String(p.user_id||p.id||p.seat);
-   let model=playerBodies.get(id);
-   if(!model){
-    // SkeletonUtils.clone remaps bones to each cloned SkinnedMesh correctly.
-    model=cloneSkeleton(buddyTemplate);
-    model.scale.setScalar(1.0);
-    model.userData.baseY=.28;
-    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});
-    scene.add(model);playerBodies.set(id,model);
+   let root=playerBodies.get(id);
+   if(!root){
+    const avatar=cloneSkeleton(buddyTemplate);
+    avatar.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(avatar);
+    const size=bounds.getSize(new THREE.Vector3());
+    const center=bounds.getCenter(new THREE.Vector3());
+    const scale=1.75/Math.max(.001,size.y);
+    avatar.scale.setScalar(scale);
+    avatar.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+    avatar.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});
+    root=new THREE.Group();
+    root.add(avatar);
+    root.userData.baseY=.38;
+    root.visible=true;
+    scene.add(root);
+    playerBodies.set(id,root);
    }
-   // Match the six physical seats around the oval table, outside its rail.
-   const seatIndex=(Math.max(1,Math.min(6,Number(p.seat)||1))-1);
-   const angle=seatIndex/6*Math.PI*2;
-   const x=Math.sin(angle)*6.05,z=-Math.cos(angle)*3.82;
-   model.position.set(x,model.userData.baseY,z);
-   model.rotation.y=Math.atan2(-x,-z);
+   const x=(index-(desired.length-1)/2)*spacing;
+   root.position.set(x,root.userData.baseY,-3.55);
+   root.rotation.y=Math.atan2(-x,3.55);
+   root.visible=true;
   });
  }).catch(e=>{console.error('Buddy GLB load failed',e);if(typeof toast==='function')toast('Не удалось загрузить 3D-модель Бадди')});
-}const table=new THREE.Group();scene.add(table);
+}
+const table=new THREE.Group();scene.add(table);
 const rail=new THREE.Mesh(new THREE.CylinderGeometry(5.35,5.35,.42,96,1,false),new THREE.MeshStandardMaterial({color:'#352113',roughness:.42,metalness:.25}));rail.scale.set(1,.14,.64);rail.position.y=.15;table.add(rail);
 const felt=new THREE.Mesh(new THREE.CylinderGeometry(5.05,5.05,.12,96),new THREE.MeshStandardMaterial({color:'#0b5739',roughness:.92}));felt.scale.set(1,.14,.64);felt.position.y=.38;felt.receiveShadow=true;table.add(felt);
 const goldRim=new THREE.Mesh(new THREE.TorusGeometry(5.12,.045,8,96),new THREE.MeshStandardMaterial({color:'#c39a52',metalness:.65,roughness:.28}));goldRim.rotation.x=Math.PI/2;goldRim.scale.set(1,.64,1);goldRim.position.y=.45;table.add(goldRim);
