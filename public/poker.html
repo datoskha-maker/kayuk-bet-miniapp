@@ -46,8 +46,8 @@ const assets={waiting:'https://raw.githubusercontent.com/datoskha-maker/kayuk-be
 document.getElementById('waitBg').style.backgroundImage='url("'+assets.waiting+'")';
 document.getElementById('waitingMusic').src=assets.music;
 document.getElementById('entranceVideo').src=assets.video;
-const pokerCharacters=[{id:'mr-incredible',name:'Мистер Невероятный',emoji:'🦸',tag:'Сила'},{id:'elastigirl',name:'Эластигёрл',emoji:'🦸‍♀️',tag:'Гибкость'},{id:'violet',name:'Виолетта',emoji:'🦸‍♀️',tag:'Суперсила'},{id:'dash',name:'Дэш',emoji:'⚡',tag:'Скорость'},{id:'jack-jack',name:'Джек-Джек',emoji:'👶',tag:'Малыш'},{id:'frozone',name:'Фрозон',emoji:'❄️',tag:'Лёд'},{id:'buddy',name:'Бадди',emoji:'🐕',tag:'3D-модель'}];
-const tgUserId=String(tg?.initDataUnsafe?.user?.id||'guest');const characterStorageKey='kayukPokerCharacter:'+tgUserId;let selectedCharacter=localStorage.getItem(characterStorageKey)||'mr-incredible',pendingCharacterAction=null;
+const pokerCharacters=[{id:'jack-jack',name:'Джэк Джэк',emoji:'👶',tag:'3D-модель'},{id:'elastica',name:'Эластика',emoji:'🦸‍♀️',tag:'3D-модель'},{id:'bob',name:'Боб',emoji:'🦸',tag:'3D-модель'},{id:'shastik',name:'Шастик',emoji:'⚡',tag:'3D-модель'},{id:'frozone',name:'Фрион',emoji:'❄️',tag:'3D-модель'},{id:'edna',name:'Эдна Мод',emoji:'🧵',tag:'3D-модель'},{id:'buddy',name:'Бадди',emoji:'🐕',tag:'3D-модель'}];
+const tgUserId=String(tg?.initDataUnsafe?.user?.id||'guest');const characterStorageKey='kayukPokerCharacter:'+tgUserId;let selectedCharacter=localStorage.getItem(characterStorageKey)||'bob',pendingCharacterAction=null;
 function openCharacterPicker(action){pendingCharacterAction=action;const grid=document.getElementById('characterGrid');grid.innerHTML=pokerCharacters.map(ch=>'<button class="character-card '+(ch.id===selectedCharacter?'selected':'')+'" data-character="'+ch.id+'"><span class="character-portrait">'+ch.emoji+'</span><b>'+ch.name+'</b><small>'+ch.tag+'</small></button>').join('');grid.querySelectorAll('[data-character]').forEach(b=>b.onclick=()=>{selectedCharacter=b.dataset.character;grid.querySelectorAll('.character-card').forEach(x=>x.classList.toggle('selected',x.dataset.character===selectedCharacter))});document.getElementById('characterPicker').classList.remove('hide')}
 function closeCharacterPicker(){document.getElementById('characterPicker').classList.add('hide');pendingCharacterAction=null}
 function confirmCharacter(){localStorage.setItem(characterStorageKey,selectedCharacter);document.getElementById('characterPicker').classList.add('hide');const action=pendingCharacterAction;pendingCharacterAction=null;if(action)action()}
@@ -122,62 +122,62 @@ for(let x=-13;x<=13;x+=4.3){const panel=new THREE.Mesh(new THREE.BoxGeometry(2.5
 const chandelier=new THREE.Group();scene.add(chandelier);chandelier.position.set(0,7.2,-2.8);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(2.25,.12,12,64),new THREE.MeshStandardMaterial({color:'#c29b55',metalness:.8,roughness:.25}));chandelier.add(ring);
 for(let n=0;n<16;n++){const a=n/16*Math.PI*2;const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),new THREE.MeshBasicMaterial({color:'#ffd99a'}));bulb.position.set(Math.cos(a)*2.25,0,Math.sin(a)*2.25);chandelier.add(bulb);const light=new THREE.PointLight(0xffcf83,1.3,5);light.position.copy(bulb.position);chandelier.add(light);}
-// Player-selected Buddy models are loaded once and cloned per occupied opponent seat.
+// Player-selected character GLB models: load once per type, clone per opponent seat.
 const playerBodies=new Map();
-const buddyLoader=new GLTFLoader();
-let buddyTemplate=null,buddyLoadPromise=null,latestPokerPlayers=[];
-function loadBuddyModel(){
- if(buddyTemplate)return Promise.resolve(buddyTemplate);
- if(!buddyLoadPromise)buddyLoadPromise=new Promise((resolve,reject)=>buddyLoader.load('/poker-assets/buddy-skeleton.glb',g=>{buddyTemplate=g.scene;buddyTemplate.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});resolve(buddyTemplate)},undefined,reject));
- return buddyLoadPromise;
+const pokerModelSpecs={
+ buddy:{url:'/poker-assets/buddy-skeleton.glb',pose:true},
+ jack-jack:{url:'/Джэк%20Джэк.glb'},
+ elastica:{url:'/Эластика.glb'},
+ bob:{url:'/Боб.glb'},
+ shastik:{url:'/Шастик.glb'},
+ frozone:{url:'/Фрион.glb'},
+ edna:{url:'/Эдна%20Мод.glb'}
+};
+const pokerModelCache=new Map();
+let latestPokerPlayers=[];
+function loadPokerModel(id){
+ const spec=pokerModelSpecs[id]||pokerModelSpecs.bob;
+ if(!pokerModelCache.has(id)){
+  pokerModelCache.set(id,new Promise((resolve,reject)=>new GLTFLoader().load(spec.url,g=>{
+   const template=g.scene;
+   template.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});
+   resolve(template);
+  },undefined,reject)));
+ }
+ return pokerModelCache.get(id);
 }
 function syncPokerAvatars(players,mySeat){
  latestPokerPlayers=Array.isArray(players)?players:[];
- const desired=latestPokerPlayers.filter(p=>!p.is_me && p.avatar_id==='buddy');
+ const desired=latestPokerPlayers.filter(p=>!p.is_me && pokerModelSpecs[p.avatar_id]);
  const ids=new Set(desired.map(p=>String(p.user_id||p.id||p.seat)));
  playerBodies.forEach((root,id)=>{if(!ids.has(id)){scene.remove(root);playerBodies.delete(id)}});
  if(!desired.length)return;
- loadBuddyModel().then(()=>{
-  // Use the real room seat number so every opponent stays under their own nameplate.
-  desired.forEach(p=>{
-   const id=String(p.user_id||p.id||p.seat);
+ desired.forEach(p=>{
+  const id=String(p.user_id||p.id||p.seat),modelId=p.avatar_id;
+  loadPokerModel(modelId).then(template=>{
    let root=playerBodies.get(id);
    if(!root){
-    const avatar=cloneSkeleton(buddyTemplate);
+    const avatar=cloneSkeleton(template);
     avatar.updateMatrixWorld(true);
     const bounds=new THREE.Box3().setFromObject(avatar);
-    const size=bounds.getSize(new THREE.Vector3());
-    const center=bounds.getCenter(new THREE.Vector3());
+    const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+    // All models normalized to the same target height as Buddy (1.16 units).
     const scale=1.16/Math.max(.001,size.y);
     avatar.scale.setScalar(scale);
     avatar.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-    // Buddy's GLB is a T-pose. Lower both shoulder chains and bend the elbows
-    // so the arms point toward the felt instead of sticking out sideways.
-    const pose=[
-     ['Bone_018',-0.92],['Bone_023',0.92],
-     ['Bone_029',-0.38],['Bone_031',-0.38],
-     ['Bone_033',0.38],['Bone_035',0.38]
-    ];
-    pose.forEach(([name,angle])=>{const bone=avatar.getObjectByName(name);if(bone)bone.rotation.z+=angle});
+    if(modelId==='buddy'){
+     const pose=[['Bone_018',-0.92],['Bone_023',0.92],['Bone_029',-0.38],['Bone_031',-0.38],['Bone_033',0.38],['Bone_035',0.38]];
+     pose.forEach(([name,angle])=>{const bone=avatar.getObjectByName(name);if(bone)bone.rotation.z+=angle});
+    }
     avatar.rotation.x=-0.10;
     avatar.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});
-    root=new THREE.Group();
-    root.add(avatar);
-    root.userData.baseY=.36;
-    root.visible=true;
-    scene.add(root);
-    playerBodies.set(id,root);
+    root=new THREE.Group();root.add(avatar);root.userData.baseY=.36;root.visible=true;scene.add(root);playerBodies.set(id,root);
    }
-   // Keep opponent models inside the portrait first-person camera frame.
-   // Their order matches the visible nameplates above the far side of the table.
    const spacing=desired.length===1?0:Math.min(2.35,4.7/(desired.length-1));
-   const index=desired.indexOf(p);
-   const x=(index-(desired.length-1)/2)*spacing;
-   root.position.set(x,root.userData.baseY,-3.55);
-   root.rotation.y=Math.atan2(-x,3.55);
-   root.visible=true;
-  });
- }).catch(e=>{console.error('Buddy GLB load failed',e);if(typeof toast==='function')toast('Не удалось загрузить 3D-модель Бадди')});
+   const index=desired.indexOf(p),x=(index-(desired.length-1)/2)*spacing;
+   root.position.set(x,root.userData.baseY,-3.55);root.rotation.y=Math.atan2(-x,3.55);root.visible=true;
+  }).catch(e=>{console.error('Poker character GLB load failed',modelId,e);if(typeof toast==='function')toast('Не удалось загрузить модель: '+(pokerCharacters.find(x=>x.id===modelId)?.name||modelId))});
+ });
 }
 const table=new THREE.Group();scene.add(table);
 const rail=new THREE.Mesh(new THREE.CylinderGeometry(5.35,5.35,.42,96,1,false),new THREE.MeshStandardMaterial({color:'#352113',roughness:.42,metalness:.25}));rail.scale.set(1,.14,.64);rail.position.y=.15;table.add(rail);
