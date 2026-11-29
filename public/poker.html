@@ -47,12 +47,12 @@ document.getElementById('waitBg').style.backgroundImage='url("'+assets.waiting+'
 document.getElementById('waitingMusic').src=assets.music;
 document.getElementById('entranceVideo').src=assets.video;
 const pokerCharacters=[{id:'jack-jack',name:'Джэк Джэк',emoji:'👶',tag:'3D-модель'},{id:'elastica',name:'Эластика',emoji:'🦸‍♀️',tag:'3D-модель'},{id:'bob',name:'Боб',emoji:'🦸',tag:'3D-модель'},{id:'shastik',name:'Шастик',emoji:'⚡',tag:'3D-модель'},{id:'frozone',name:'Фрион',emoji:'❄️',tag:'3D-модель'},{id:'edna',name:'Эдна Мод',emoji:'🧵',tag:'3D-модель'},{id:'buddy',name:'Бадди',emoji:'🐕',tag:'3D-модель'}];
-const tgUserId=String(tg?.initDataUnsafe?.user?.id||'guest');const characterStorageKey='kayukPokerCharacter:'+tgUserId;let selectedCharacter=localStorage.getItem(characterStorageKey)||'bob',pendingCharacterAction=null;
+const tgUserId=String(tg?.initDataUnsafe?.user?.id||'guest');const characterStorageKey='kayukPokerCharacter:'+tgUserId;let selectedCharacter=localStorage.getItem(characterStorageKey)||'bob',pendingCharacterAction=null;if(!pokerCharacters.some(ch=>ch.id===selectedCharacter))selectedCharacter='bob';
 function openCharacterPicker(action){pendingCharacterAction=action;const grid=document.getElementById('characterGrid');grid.innerHTML=pokerCharacters.map(ch=>'<button class="character-card '+(ch.id===selectedCharacter?'selected':'')+'" data-character="'+ch.id+'"><span class="character-portrait">'+ch.emoji+'</span><b>'+ch.name+'</b><small>'+ch.tag+'</small></button>').join('');grid.querySelectorAll('[data-character]').forEach(b=>b.onclick=()=>{selectedCharacter=b.dataset.character;grid.querySelectorAll('.character-card').forEach(x=>x.classList.toggle('selected',x.dataset.character===selectedCharacter))});document.getElementById('characterPicker').classList.remove('hide')}
 function closeCharacterPicker(){document.getElementById('characterPicker').classList.add('hide');pendingCharacterAction=null}
 function confirmCharacter(){localStorage.setItem(characterStorageKey,selectedCharacter);document.getElementById('characterPicker').classList.add('hide');const action=pendingCharacterAction;pendingCharacterAction=null;if(action)action()}
 function selectedCharacterName(){return pokerCharacters.find(ch=>ch.id===selectedCharacter)?.name||'Мистер Невероятный'}
-function avatarFor(id){return pokerCharacters.find(ch=>ch.id===id)||pokerCharacters[0]}
+function avatarFor(id){return pokerCharacters.find(ch=>ch.id===id)||pokerCharacters.find(ch=>ch.id==='bob')}
 function createRoom(){openCharacterPicker(createRoomNow)}
 function joinByCode(){openCharacterPicker(joinByCodeNow)}
 function joinRoom(code){openCharacterPicker(()=>joinRoomNow(code))}
@@ -148,7 +148,7 @@ function loadPokerModel(id){
 }
 function syncPokerAvatars(players,mySeat){
  latestPokerPlayers=Array.isArray(players)?players:[];
- const desired=latestPokerPlayers.filter(p=>!p.is_me && pokerModelSpecs[p.avatar_id]);
+ const desired=latestPokerPlayers.filter(p=>!p.is_me).map(p=>({...p,avatar_id:pokerModelSpecs[p.avatar_id]?p.avatar_id:'bob'}));
  const ids=new Set(desired.map(p=>String(p.user_id||p.id||p.seat)));
  playerBodies.forEach((root,id)=>{if(!ids.has(id)){scene.remove(root);playerBodies.delete(id)}});
  if(!desired.length)return;
