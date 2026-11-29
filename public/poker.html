@@ -102,7 +102,7 @@ loadRooms();
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
-import {GLTFLoader} from 'https://esm.sh/three@0.161.0/examples/jsm/loaders/GLTFLoader.js?external=three';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js';
 (()=>{
 const canvas=document.getElementById('poker3d');if(!canvas)return;
 let renderer,scene,camera,cardMeshes=[],chipStacks=[],seatChips=[];
@@ -149,7 +149,7 @@ for(let s=0;s<5;s++){
 // Buddy GLB: isolated asynchronous load; placeholders stay as fallback until success.
 try{
  const buddyLoader=new GLTFLoader();
- const buddyUrl='https://raw.githubusercontent.com/datoskha-maker/kayuk-bet-miniapp/main/%D0%91%D0%B0%D0%B4%D0%B4%D0%B8%20%D1%81%D0%BA%D0%B5%D0%BB%D0%B5%D1%82.glb';
+ const buddyUrl='https://cdn.jsdelivr.net/gh/datoskha-maker/kayuk-bet-miniapp@main/%D0%91%D0%B0%D0%B4%D0%B4%D0%B8%20%D1%81%D0%BA%D0%B5%D0%BB%D0%B5%D1%82.glb';
  buddyLoader.load(buddyUrl,(gltf)=>{
   try{
    const root=playerBodies[0]; if(!root)return;
