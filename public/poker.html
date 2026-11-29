@@ -106,99 +106,51 @@ loadRooms();
 <script type="module">
 (async()=>{
 const canvas=document.getElementById('poker3d');if(!canvas)return;
-let THREE,GLTFLoader,cloneSkeleton;
-try{THREE=await import('https://unpkg.com/three@0.161.0/build/three.module.js');const gltf=await import('https://unpkg.com/three@0.161.0/examples/jsm/loaders/GLTFLoader.js');const skeleton=await import('https://unpkg.com/three@0.161.0/examples/jsm/utils/SkeletonUtils.js');GLTFLoader=gltf.GLTFLoader;cloneSkeleton=skeleton.clone;}catch(importError){console.error('Poker 3D module imports failed',importError);canvas.style.background='radial-gradient(ellipse at center,#176b53,#0a3e34 68%,#5b3d24 69%,#221b16)';canvas.style.display='block';if(typeof toast==='function')toast('3D сцена не загрузилась: '+(importError?.message||'ошибка модулей'));return;}
-let renderer,scene,camera,cardMeshes=[],chipStacks=[],seatChips=[];
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;scene=new THREE.Scene();scene.background=new THREE.Color('#160f09');camera=new THREE.PerspectiveCamera(48,1,.1,80);camera.position.set(0,4.35,9.185);camera.lookAt(0,.35,-.35); 
-const ambient=new THREE.HemisphereLight(0xffdba4,0x160e08,1.25);scene.add(ambient);
-const key=new THREE.PointLight(0xffd28a,45,30);key.position.set(-4,7,5);scene.add(key);
-const fill=new THREE.PointLight(0x8bb4c8,22,25);fill.position.set(4,5,-3);scene.add(fill);
-const warm2=new THREE.PointLight(0xffb86a,28,22);warm2.position.set(0,6,-5);scene.add(warm2);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#21170f',roughness:.78,metalness:.12}));floor.rotation.x=-Math.PI/2;floor.position.y=-.45;floor.receiveShadow=true;scene.add(floor);
-const casinoBack=new THREE.Group();scene.add(casinoBack);
-// Ambient casino architecture: layered wall panels, gold trims, and glowing sconces.
-for(let x=-15;x<=15;x+=3.8){const column=new THREE.Mesh(new THREE.BoxGeometry(.22,6,.35),new THREE.MeshStandardMaterial({color:'#76542b',metalness:.65,roughness:.32}));column.position.set(x,2.55,-13);casinoBack.add(column);const sconce=new THREE.Mesh(new THREE.BoxGeometry(.7,1.3,.16),new THREE.MeshStandardMaterial({color:'#d7a45b',emissive:'#8b4d18',emissiveIntensity:.65,roughness:.25}));sconce.position.set(x,3,-12.7);casinoBack.add(sconce);}
-for(let x=-13;x<=13;x+=4.3){const panel=new THREE.Mesh(new THREE.BoxGeometry(2.5,5,.18),new THREE.MeshStandardMaterial({color:'#2a2119',roughness:.62,metalness:.22}));panel.position.set(x,2.1,-13);casinoBack.add(panel);const glow=new THREE.Mesh(new THREE.BoxGeometry(1.45,3.8,.07),new THREE.MeshBasicMaterial({color:x%8===0?'#ab6a35':'#31508b'}));glow.position.set(x,2.15,-12.86);casinoBack.add(glow);}
-const chandelier=new THREE.Group();scene.add(chandelier);chandelier.position.set(0,7.2,-2.8);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(2.25,.12,12,64),new THREE.MeshStandardMaterial({color:'#c29b55',metalness:.8,roughness:.25}));chandelier.add(ring);
-for(let n=0;n<16;n++){const a=n/16*Math.PI*2;const bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),new THREE.MeshBasicMaterial({color:'#ffd99a'}));bulb.position.set(Math.cos(a)*2.25,0,Math.sin(a)*2.25);chandelier.add(bulb);const light=new THREE.PointLight(0xffcf83,1.3,5);light.position.copy(bulb.position);chandelier.add(light);}
-// Player-selected character GLB models: load once per type, clone per opponent seat.
-const playerBodies=new Map();
-const pokerModelSpecs={
- buddy:{url:'/poker-assets/buddy-skeleton.glb',pose:true},
- jack-jack:{url:'/Джэк%20Джэк.glb'},
- elastica:{url:'/Эластика.glb'},
- bob:{url:'/Боб.glb'},
- shastik:{url:'/Шастик.glb'},
- frozone:{url:'/Фрион.glb'},
- edna:{url:'/Эдна%20Мод.glb'}
-};
-const pokerModelCache=new Map();
-let latestPokerPlayers=[];
-function loadPokerModel(id){
- const spec=pokerModelSpecs[id]||pokerModelSpecs.bob;
- if(!pokerModelCache.has(id)){
-  pokerModelCache.set(id,new Promise((resolve,reject)=>new GLTFLoader().load(spec.url,g=>{
-   const template=g.scene;
-   template.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});
-   resolve(template);
-  },undefined,reject)));
- }
- return pokerModelCache.get(id);
-}
-function syncPokerAvatars(players,mySeat){
- latestPokerPlayers=Array.isArray(players)?players:[];
- const desired=latestPokerPlayers.filter(p=>!p.is_me).map(p=>({...p,avatar_id:pokerModelSpecs[p.avatar_id]?p.avatar_id:'bob'}));
- const ids=new Set(desired.map(p=>String(p.user_id||p.id||p.seat)));
- playerBodies.forEach((root,id)=>{if(!ids.has(id)){scene.remove(root);playerBodies.delete(id)}});
- if(!desired.length)return;
- desired.forEach(p=>{
-  const id=String(p.user_id||p.id||p.seat),modelId=p.avatar_id;
-  loadPokerModel(modelId).then(template=>{
-   let root=playerBodies.get(id);
-   if(!root){
-    const avatar=cloneSkeleton(template);
-    avatar.updateMatrixWorld(true);
-    const bounds=new THREE.Box3().setFromObject(avatar);
-    const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-    // All models normalized to the same target height as Buddy (1.16 units).
-    const scale=1.16/Math.max(.001,size.y);
-    avatar.scale.setScalar(scale);
-    avatar.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-    if(modelId==='buddy'){
-     const pose=[['Bone_018',-0.92],['Bone_023',0.92],['Bone_029',-0.38],['Bone_031',-0.38],['Bone_033',0.38],['Bone_035',0.38]];
-     pose.forEach(([name,angle])=>{const bone=avatar.getObjectByName(name);if(bone)bone.rotation.z+=angle});
-    }
-    avatar.rotation.x=-0.10;
-    avatar.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true}}});
-    root=new THREE.Group();root.add(avatar);root.userData.baseY=.36;root.visible=true;scene.add(root);playerBodies.set(id,root);
-   }
-   const spacing=desired.length===1?0:Math.min(2.35,4.7/(desired.length-1));
-   const index=desired.indexOf(p),x=(index-(desired.length-1)/2)*spacing;
-   root.position.set(x,root.userData.baseY,-3.55);root.rotation.y=Math.atan2(-x,3.55);root.visible=true;
-  }).catch(e=>{console.error('Poker character GLB load failed',modelId,e);if(typeof toast==='function')toast('Не удалось загрузить модель: '+(pokerCharacters.find(x=>x.id===modelId)?.name||modelId))});
- });
-}
-const table=new THREE.Group();scene.add(table);
-const rail=new THREE.Mesh(new THREE.CylinderGeometry(5.35,5.35,.42,96,1,false),new THREE.MeshStandardMaterial({color:'#352113',roughness:.42,metalness:.25}));rail.scale.set(1,.14,.64);rail.position.y=.15;table.add(rail);
-const felt=new THREE.Mesh(new THREE.CylinderGeometry(5.05,5.05,.12,96),new THREE.MeshStandardMaterial({color:'#0b5739',roughness:.92}));felt.scale.set(1,.14,.64);felt.position.y=.38;felt.receiveShadow=true;table.add(felt);
-const goldRim=new THREE.Mesh(new THREE.TorusGeometry(5.12,.045,8,96),new THREE.MeshStandardMaterial({color:'#c39a52',metalness:.65,roughness:.28}));goldRim.rotation.x=Math.PI/2;goldRim.scale.set(1,.64,1);goldRim.position.y=.45;table.add(goldRim);
-const trim=new THREE.Mesh(new THREE.TorusGeometry(5.3,.11,10,96),new THREE.MeshStandardMaterial({color:'#4b2e19',roughness:.35,metalness:.35}));trim.rotation.x=Math.PI/2;trim.scale.set(1,.64,1);trim.position.y=.22;table.add(trim);
-const logoCanvas=document.createElement('canvas');logoCanvas.width=512;logoCanvas.height=256;const ctx=logoCanvas.getContext('2d');ctx.fillStyle='#d4b06b';ctx.font='bold 64px serif';ctx.textAlign='center';ctx.fillText('KAYUK POKER',256,128);ctx.font='24px serif';ctx.fillText('♠  TEXAS HOLD’EM  ♣',256,175);const logoTex=new THREE.CanvasTexture(logoCanvas);logoTex.colorSpace=THREE.SRGBColorSpace;const logo=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.3),new THREE.MeshBasicMaterial({map:logoTex,transparent:true,opacity:.28}));logo.rotation.x=-Math.PI/2;logo.position.y=.47;table.add(logo);
-const chipMat=(col)=>new THREE.MeshStandardMaterial({color:col,roughness:.3,metalness:.2});
-function chipStack(x,z,colors,qty=5){for(let j=0;j<qty;j++){let m=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.055,24),chipMat(colors[j%colors.length]));m.position.set(x,.52+j*.057,z);m.castShadow=true;table.add(m);let stripe=new THREE.Mesh(new THREE.TorusGeometry(.145,.012,4,24),new THREE.MeshStandardMaterial({color:'#eee4cc'}));stripe.rotation.x=Math.PI/2;stripe.position.set(x,.55+j*.057,z);table.add(stripe)}}
-chipStack(-3.2,1.5,['#b52b36','#f2f0e8','#24272c'],8);chipStack(3.2,1.5,['#183d94','#eee','#bf2636'],7);chipStack(-3.7,-1.2,['#276d48','#eee','#b42c34'],5);chipStack(3.7,-1.2,['#c49a50','#eee','#27272c'],6);
-function makeCard(label,back=false){let cv=document.createElement('canvas');cv.width=256;cv.height=360;let c=cv.getContext('2d');c.clearRect(0,0,256,360);c.shadowColor='#0009';c.shadowBlur=12;c.shadowOffsetY=5;c.fillStyle=back?'#092045':'#fffaf2';c.beginPath();c.roundRect(5,5,246,350,18);c.fill();c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;c.strokeStyle=back?'#c9a55b':'#d6cdbd';c.lineWidth=7;c.beginPath();c.roundRect(10,10,236,340,15);c.stroke();if(back){let grad=c.createLinearGradient(0,0,256,360);grad.addColorStop(0,'#1c3c75');grad.addColorStop(1,'#07162f');c.fillStyle=grad;c.beginPath();c.roundRect(20,20,216,320,12);c.fill();c.strokeStyle='#d5b66e';c.lineWidth=2;c.beginPath();c.roundRect(28,28,200,304,10);c.stroke();c.strokeStyle='#6683ad';c.lineWidth=1;for(let i=0;i<9;i++){c.beginPath();c.moveTo(32+i*24,30);c.lineTo(224-i*24,330);c.stroke();c.beginPath();c.moveTo(224-i*24,30);c.lineTo(32+i*24,330);c.stroke();}c.fillStyle='#d8b86c';c.font='72px serif';c.textAlign='center';c.fillText('♠',128,205);c.font='bold 20px serif';c.fillText('KAYUK POKER',128,275);}else{let parts=label||'?';let red=parts.includes('♥')||parts.includes('♦');c.fillStyle=red?'#c22c37':'#141b25';c.textAlign='left';c.font='bold 48px Georgia,serif';c.fillText(parts,25,72);c.font='100px Georgia,serif';c.textAlign='center';c.fillText(parts.slice(-1),128,210);c.font='bold 38px Georgia,serif';c.textAlign='left';c.fillText(parts,28,315);c.save();c.translate(256,360);c.rotate(Math.PI);c.textAlign='left';c.fillText(parts,28,45);c.restore();}let t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
-function cardMesh(back=false){let mesh=new THREE.Mesh(new THREE.BoxGeometry(.62,.035,.88),new THREE.MeshStandardMaterial({color:'#fff',roughness:.35}));let face=new THREE.Mesh(new THREE.PlaneGeometry(.58,.84),new THREE.MeshBasicMaterial({map:makeCard('',back)}));face.rotation.x=-Math.PI/2;face.position.y=.02;mesh.add(face);return mesh}
-for(let i=0;i<5;i++){let m=cardMesh(true);m.position.set((i-2)*.72,.53,-.15);m.rotation.x=.03;table.add(m);cardMeshes.push(m)}
-const own1=cardMesh(true),own2=cardMesh(true);own1.position.set(-.4,.55,2.7);own2.position.set(.4,.55,2.7);own1.rotation.z=-.08;own2.rotation.z=.08;table.add(own1,own2);cardMeshes.push(own1,own2);
-for(let s=0;s<6;s++){let a=s/6*Math.PI*2;let x=Math.sin(a)*4.25,z=-Math.cos(a)*2.65;let pile=new THREE.Group();for(let k=0;k<4;k++){let ch=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.05,20),chipMat(['#c03945','#f0e8d5','#233a83'][k%3]));ch.position.y=.52+k*.052;pile.add(ch)}pile.position.set(x,0,z);table.add(pile);seatChips.push(pile)}
-table.rotation.x=.02;table.position.y=-.12;
-let lastW=0,lastH=0;function resize(){const stage=canvas.parentElement;let w=stage?.clientWidth||canvas.clientWidth||window.innerWidth,h=stage?.clientHeight||canvas.clientHeight||window.innerHeight;if(!w||!h)return;if(w===lastW&&h===lastH)return;lastW=w;lastH=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(0,4.35,9.185);camera.lookAt(0,.35,-.35)}
-window.poker3dResize=resize;window.addEventListener('resize',resize);if(window.ResizeObserver){new ResizeObserver(()=>resize()).observe(canvas.parentElement)}resize();
-window.poker3dUpdate=(game,mySeat,players,gps)=>{syncPokerAvatars(players,mySeat);if(!game)return;const board=game.board||[];board.forEach((c,i)=>{if(i<5){let texture=makeCard((c[0]==='T'?'10':c[0])+({'s':'♠','h':'♥','d':'♦','c':'♣'}[c[1]]||''),false);cardMeshes[i].children[0].material.map=texture;cardMeshes[i].children[0].material.needsUpdate=true;cardMeshes[i].rotation.z=(i-2)*.015}});if(board.length<5){for(let i=board.length;i<5;i++){let t=makeCard('',true);cardMeshes[i].children[0].material.map=t;cardMeshes[i].children[0].material.needsUpdate=true}}const holes=mySeat?.hole_cards||[];holes.forEach((c,i)=>{let idx=5+i;let label=(c[0]==='T'?'10':c[0])+({'s':'♠','h':'♥','d':'♦','c':'♣'}[c[1]]||'');let tex=makeCard(label,false);cardMeshes[idx].children[0].material.map=tex;cardMeshes[idx].children[0].material.needsUpdate=true});};
-function loop(){requestAnimationFrame(loop);const t=performance.now()*.001;warm2.intensity=27+Math.sin(t*1.7)*1.8;chandelier.rotation.y=Math.sin(t*.12)*.025;playerBodies.forEach((b)=>{b.position.y=b.userData.baseY+Math.sin(t*.8)*.012});const breath=Math.sin(t*.55)*.018;camera.position.y=4.35+breath;camera.position.x=Math.sin(t*.18)*.025;camera.lookAt(0,.35,-.35);own1.position.y=.55+Math.sin(t*1.2)*.012;own2.position.y=.55+Math.sin(t*1.2+.4)*.012;own1.rotation.z=-.08+Math.sin(t*.3)*.008;own2.rotation.z=.08-Math.sin(t*.3)*.008;seatChips.forEach((p,i)=>{p.rotation.y=Math.sin(t*.3+i)*.015});renderer.render(scene,camera)}loop();
-}catch(e){console.error('Poker 3D scene error',e);canvas.style.background='radial-gradient(ellipse,#24684c,#0a2018)'}
+let THREE;
+try{THREE=await import('https://unpkg.com/three@0.161.0/build/three.module.js')}catch(e){console.error('Poker table module failed',e);canvas.style.background='#164c39';return}
+let renderer,scene,camera,boardCards=[],holeCards=[],chipStacks=[],tableGroup;
+try{
+renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+scene=new THREE.Scene();scene.background=new THREE.Color('#100b07');scene.fog=new THREE.Fog('#100b07',12,28);
+camera=new THREE.PerspectiveCamera(42,1,.1,80);camera.position.set(0,2.7,7.4);camera.lookAt(0,.52,-.2);
+scene.add(new THREE.HemisphereLight(0xffe4bd,0x15100b,1.45));
+const key=new THREE.SpotLight(0xffd18a,100,24,Math.PI/4,.45,1.2);key.position.set(-2.2,7,3);key.target.position.set(0,0,-.3);key.castShadow=true;scene.add(key,key.target);
+const fill=new THREE.PointLight(0x87b8d5,26,18);fill.position.set(4,4,-3);scene.add(fill);
+const rimLight=new THREE.PointLight(0xffb35f,22,18);rimLight.position.set(-4,3,-4);scene.add(rimLight);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:'#17120d',roughness:.82}));floor.rotation.x=-Math.PI/2;floor.position.y=-.58;floor.receiveShadow=true;scene.add(floor);
+// Casino backdrop with rich wall panels and brass trim.
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(28,9),new THREE.MeshStandardMaterial({color:'#16110c',roughness:.8}));wall.position.set(0,3,-10);scene.add(wall);
+for(let x=-12;x<=12;x+=3){const panel=new THREE.Mesh(new THREE.BoxGeometry(2.4,5.6,.18),new THREE.MeshStandardMaterial({color:'#302116',roughness:.45,metalness:.18}));panel.position.set(x,2.25,-9.82);scene.add(panel);const gold=new THREE.Mesh(new THREE.BoxGeometry(.045,5.6,.04),new THREE.MeshStandardMaterial({color:'#b88d4c',metalness:.75,roughness:.24}));gold.position.set(x-1.18,2.25,-9.7);scene.add(gold);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.34,1.15,.16),new THREE.MeshStandardMaterial({color:'#f0c77c',emissive:'#ad6c2b',emissiveIntensity:1.1}));lamp.position.set(x,3.15,-9.6);scene.add(lamp)}
+// New table model: layered oval rail, brass piping, deep green felt and realistic thickness.
+tableGroup=new THREE.Group();scene.add(tableGroup);
+function ovalCylinder(radius,height,color,rough=0.5,metal=0){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,height,96),new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal}));mesh.scale.set(1,.66,1);mesh.castShadow=true;mesh.receiveShadow=true;return mesh}
+const lower=ovalCylinder(3.82,.38,'#24150d',.38,.22);lower.position.y=.02;tableGroup.add(lower);
+const outerBand=ovalCylinder(3.72,.22,'#5b351b',.34,.3);outerBand.position.y=.24;tableGroup.add(outerBand);
+const brassEdge=new THREE.Mesh(new THREE.TorusGeometry(3.68,.065,12,100),new THREE.MeshStandardMaterial({color:'#c29b58',metalness:.82,roughness:.22}));brassEdge.rotation.x=Math.PI/2;brassEdge.scale.set(1,.66,1);brassEdge.position.y=.36;tableGroup.add(brassEdge);
+const rail=ovalCylinder(3.55,.25,'#392318',.34,.3);rail.position.y=.38;tableGroup.add(rail);
+const felt=ovalCylinder(3.38,.075,'#07523a',.94,0);felt.position.y=.535;felt.receiveShadow=true;tableGroup.add(felt);
+const innerTrim=new THREE.Mesh(new THREE.TorusGeometry(3.23,.022,6,100),new THREE.MeshStandardMaterial({color:'#a98348',metalness:.65,roughness:.35}));innerTrim.rotation.x=Math.PI/2;innerTrim.scale.set(1,.66,1);innerTrim.position.y=.58;tableGroup.add(innerTrim);
+// Felt grain texture drawn procedurally, subtle, avoiding flat plastic look.
+const feltCanvas=document.createElement('canvas');feltCanvas.width=512;feltCanvas.height=512;const fc=feltCanvas.getContext('2d');fc.fillStyle='#0b5b40';fc.fillRect(0,0,512,512);for(let i=0;i<11000;i++){const x=Math.random()*512,y=Math.random()*512;fc.fillStyle=Math.random()>.5?'#ffffff08':'#0000000a';fc.fillRect(x,y,1,1)}const feltTex=new THREE.CanvasTexture(feltCanvas);feltTex.colorSpace=THREE.SRGBColorSpace;felt.material.map=feltTex;felt.material.needsUpdate=true;
+// Subtle KAYUK branding in the center.
+const brandCanvas=document.createElement('canvas');brandCanvas.width=512;brandCanvas.height=256;const bc=brandCanvas.getContext('2d');bc.textAlign='center';bc.fillStyle='#d5b16a';bc.font='900 48px Georgia';bc.fillText('KAYUK POKER',256,108);bc.fillStyle='#bba574';bc.font='22px Georgia';bc.fillText('TEXAS HOLD’EM  •  ♠ ♥ ♣ ♦',256,154);const brandTex=new THREE.CanvasTexture(brandCanvas);brandTex.colorSpace=THREE.SRGBColorSpace;const brand=new THREE.Mesh(new THREE.PlaneGeometry(2.25,1.12),new THREE.MeshBasicMaterial({map:brandTex,transparent:true,opacity:.22}));brand.rotation.x=-Math.PI/2;brand.position.set(0,.585,-.35);tableGroup.add(brand);
+// Card artwork.
+function cardTexture(label='',back=false){const c=document.createElement('canvas');c.width=256;c.height=360;const g=c.getContext('2d');g.shadowColor='#0008';g.shadowBlur=10;g.fillStyle=back?'#0c2142':'#fffdf7';g.beginPath();g.roundRect(7,7,242,346,18);g.fill();g.shadowBlur=0;g.strokeStyle=back?'#c5a15b':'#d6d0c3';g.lineWidth=5;g.stroke();if(back){g.fillStyle='#0b1c35';g.beginPath();g.roundRect(18,18,220,324,12);g.fill();g.strokeStyle='#c8a55e';g.lineWidth=3;g.stroke();for(let i=0;i<12;i++){g.strokeStyle='#6783a8';g.lineWidth=1;g.beginPath();g.moveTo(20+i*18,20);g.lineTo(236-i*18,340);g.moveTo(236-i*18,20);g.lineTo(20+i*18,340);g.stroke()}g.fillStyle='#d6b56c';g.font='72px Georgia';g.textAlign='center';g.fillText('♠',128,206);g.font='bold 22px Georgia';g.fillText('KAYUK',128,285)}else{const red=label.includes('♥')||label.includes('♦');g.fillStyle=red?'#bf2636':'#101923';g.font='bold 46px Georgia';g.textAlign='left';g.fillText(label,25,70);g.font='100px Georgia';g.textAlign='center';g.fillText(label.slice(-1),128,215);g.font='bold 36px Georgia';g.textAlign='left';g.fillText(label,26,318)}return new THREE.CanvasTexture(c)}
+function makeCard(back=true){const group=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.62,.035,.9),new THREE.MeshStandardMaterial({color:'#fffdf7',roughness:.4}));body.castShadow=true;group.add(body);const face=new THREE.Mesh(new THREE.PlaneGeometry(.58,.86),new THREE.MeshBasicMaterial({map:cardTexture('',back)}));face.rotation.x=-Math.PI/2;face.position.y=.022;group.add(face);group.userData.face=face;return group}
+for(let i=0;i<5;i++){const card=makeCard(true);card.position.set((i-2)*.72,.61,-.3);card.rotation.y=(i-2)*.035;card.visible=false;tableGroup.add(card);boardCards.push(card)}
+for(let i=0;i<2;i++){const card=makeCard(true);card.position.set((i-.5)*.68,.62,2.08);card.rotation.z=(i===0?-.1:.1);tableGroup.add(card);holeCards.push(card)}
+// Real-looking chip stacks at the player's rail and the dealer's side.
+function stackAt(x,z,colors,count=7){const group=new THREE.Group();for(let n=0;n<count;n++){const color=colors[n%colors.length];const chip=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.052,28),new THREE.MeshStandardMaterial({color,roughness:.28,metalness:.18}));chip.position.y=.62+n*.054;chip.castShadow=true;group.add(chip);const stripe=new THREE.Mesh(new THREE.TorusGeometry(.125,.012,4,24),new THREE.MeshStandardMaterial({color:'#f2e7d0'}));stripe.rotation.x=Math.PI/2;stripe.position.y=.65+n*.054;group.add(stripe)}group.position.set(x,0,z);tableGroup.add(group);chipStacks.push(group)}
+stackAt(-2.65,1.4,['#b63242','#eee7d7','#1c2f60'],8);stackAt(2.7,1.4,['#1d4b8e','#eee7d7','#b63242'],7);stackAt(-3,-1.25,['#287348','#eee7d7','#b63242'],5);stackAt(3,-1.25,['#b28b47','#eee7d7','#24262c'],6);
+// Dealer button and pot marker.
+const dealer=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.035,32),new THREE.MeshStandardMaterial({color:'#e4c47a',metalness:.55,roughness:.28}));dealer.position.set(2.45,.64,-.25);tableGroup.add(dealer);const dtext=new THREE.Mesh(new THREE.PlaneGeometry(.24,.24),new THREE.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#17120a';x.font='bold 70px Arial';x.textAlign='center';x.fillText('D',64,88);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})()}));dtext.rotation.x=-Math.PI/2;dtext.position.set(2.45,.665,-.25);tableGroup.add(dtext);
+const potLabel=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.34),new THREE.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=256;c.height=90;const x=c.getContext('2d');x.fillStyle='#d5b16a';x.font='bold 32px Arial';x.textAlign='center';x.fillText('POT',128,58);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})(),transparent:true,opacity:.75}));potLabel.rotation.x=-Math.PI/2;potLabel.position.set(0,.62,-.3);tableGroup.add(potLabel);
+function resize(){const stage=canvas.parentElement;const w=Math.max(1,stage?.clientWidth||window.innerWidth),h=Math.max(1,stage?.clientHeight||window.innerHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(0,2.7,7.4);camera.lookAt(0,.52,-.2)}
+window.poker3dResize=resize;window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas.parentElement);resize();
+window.poker3dUpdate=(game,mySeat,players,gps)=>{if(!game)return;const board=game.board||[];board.forEach((card,i)=>{if(i<5){boardCards[i].userData.face.material.map=cardTexture((card[0]==='T'?'10':card[0])+({'s':'♠','h':'♥','d':'♦','c':'♣'}[card[1]]||''),false);boardCards[i].userData.face.material.needsUpdate=true;boardCards[i].visible=true}});for(let i=board.length;i<5;i++){boardCards[i].visible=false}const holes=mySeat?.hole_cards||[];holes.forEach((card,i)=>{if(i<2){holeCards[i].userData.face.material.map=cardTexture((card[0]==='T'?'10':card[0])+({'s':'♠','h':'♥','d':'♦','c':'♣'}[card[1]]||''),false);holeCards[i].userData.face.material.needsUpdate=true}})};
+let previous=performance.now();function animate(){requestAnimationFrame(animate);const t=performance.now()*.001;const dt=Math.min(.04,(performance.now()-previous)/1000);previous=performance.now();key.intensity=95+Math.sin(t*1.25)*4;tableGroup.rotation.y=Math.sin(t*.12)*.008;chipStacks.forEach((s,i)=>{s.rotation.y=Math.sin(t*.22+i)*.008});renderer.render(scene,camera)}animate();
+}catch(err){console.error('New poker table render error',err);canvas.style.background='radial-gradient(ellipse,#176b53,#0a3e34 68%,#5b3d24 69%,#221b16)';}
 })();
 </script></body></html>
 <style>
