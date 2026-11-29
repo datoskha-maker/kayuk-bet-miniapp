@@ -101,6 +101,7 @@ loadRooms();
 .fp-board,.fp-own-cards{display:none!important}@media(max-height:700px){.fp-opponents{inset:2% 2% 52%}.fp-board-label{top:46%}.fp-board{top:49%}.fp-own-cards{bottom:18%}.fp-actions{bottom:49px}}
 </style><script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
+import {GLTFLoader} from 'https://esm.sh/three@0.161.0/examples/jsm/loaders/GLTFLoader.js?external=three';
 (()=>{
 const canvas=document.getElementById('poker3d');if(!canvas)return;
 let renderer,scene,camera,cardMeshes=[],chipStacks=[],seatChips=[];
@@ -143,7 +144,29 @@ for(let s=0;s<5;s++){
  for(let side of [-1,1]){const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.52,8,14),mat(bodyColors[s]));upper.position.set(side*.5,.92,.16);upper.rotation.z=side*.42;bust.add(upper);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.55,8,14),mat(skinColors[s]));forearm.position.set(side*.72,.57,.56);forearm.rotation.x=-.5;forearm.rotation.z=side*.16;bust.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),mat(skinColors[s]));hand.position.set(side*.78,.42,.8);bust.add(hand);}
  const seat=new THREE.Mesh(new THREE.CylinderGeometry(.52,.56,.35,32),mat('#171311',.5));seat.position.y=.12;bust.add(seat);
  scene.add(bust);playerBodies.push(bust);
-}const table=new THREE.Group();scene.add(table);
+} // end placeholder seat loop
+// Buddy GLB: isolated asynchronous load; placeholders stay as fallback until success.
+try{
+ const buddyLoader=new GLTFLoader();
+ const buddyUrl='https://raw.githubusercontent.com/datoskha-maker/kayuk-bet-miniapp/main/%D0%91%D0%B0%D0%B4%D0%B4%D0%B8%20%D1%81%D0%BA%D0%B5%D0%BB%D0%B5%D1%82.glb';
+ buddyLoader.load(buddyUrl,(gltf)=>{
+  try{
+   const root=playerBodies[0]; if(!root)return;
+   const model=gltf.scene;
+   const box=new THREE.Box3().setFromObject(model); const size=box.getSize(new THREE.Vector3());
+   const targetHeight=2.35; const scale=targetHeight/(size.y||1);
+   model.scale.setScalar(scale);
+   const scaledBox=new THREE.Box3().setFromObject(model);
+   model.position.y-=scaledBox.min.y;
+   // Hide the generated bust only after GLB is loaded and measured successfully.
+   root.children.forEach(child=>{child.visible=false;});
+   root.add(model);
+   if(gltf.animations&&gltf.animations.length){const mixer=new THREE.AnimationMixer(model);gltf.animations.forEach(clip=>mixer.clipAction(clip).play());root.userData.buddyMixer=mixer;root.userData.buddyMixerTime=0;}
+   console.info('Buddy avatar loaded into poker seat');
+  }catch(modelError){console.warn('Buddy setup failed; placeholder retained',modelError);}
+ },undefined,(loadError)=>console.warn('Buddy GLB unavailable; poker placeholders retained',loadError));
+}catch(loaderError){console.warn('Buddy loader unavailable; poker placeholders retained',loaderError);}
+const table=new THREE.Group();scene.add(table);
 const rail=new THREE.Mesh(new THREE.CylinderGeometry(5.35,5.35,.42,96,1,false),new THREE.MeshStandardMaterial({color:'#352113',roughness:.42,metalness:.25}));rail.scale.set(1,.14,.64);rail.position.y=.15;table.add(rail);
 const felt=new THREE.Mesh(new THREE.CylinderGeometry(5.05,5.05,.12,96),new THREE.MeshStandardMaterial({color:'#0b5739',roughness:.92}));felt.scale.set(1,.14,.64);felt.position.y=.38;felt.receiveShadow=true;table.add(felt);
 const goldRim=new THREE.Mesh(new THREE.TorusGeometry(5.12,.045,8,96),new THREE.MeshStandardMaterial({color:'#c39a52',metalness:.65,roughness:.28}));goldRim.rotation.x=Math.PI/2;goldRim.scale.set(1,.64,1);goldRim.position.y=.45;table.add(goldRim);
@@ -161,7 +184,7 @@ table.rotation.x=.02;table.position.y=-.12;
 function resize(){let w=canvas.clientWidth||window.innerWidth,h=canvas.clientHeight||window.innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.set(0,4.35,8.35);camera.lookAt(0,.35,-.35)}
 window.addEventListener('resize',resize);resize();
 window.poker3dUpdate=(game,mySeat,players,gps)=>{if(!game)return;const board=game.board||[];board.forEach((c,i)=>{if(i<5){let texture=makeCard((c[0]==='T'?'10':c[0])+({'s':'♠','h':'♥','d':'♦','c':'♣'}[c[1]]||''),false);cardMeshes[i].children[0].material.map=texture;cardMeshes[i].children[0].material.needsUpdate=true;cardMeshes[i].rotation.z=(i-2)*.015}});if(board.length<5){for(let i=board.length;i<5;i++){let t=makeCard('',true);cardMeshes[i].children[0].material.map=t;cardMeshes[i].children[0].material.needsUpdate=true}}const holes=mySeat?.hole_cards||[];holes.forEach((c,i)=>{let idx=5+i;let label=(c[0]==='T'?'10':c[0])+({'s':'♠','h':'♥','d':'♦','c':'♣'}[c[1]]||'');let tex=makeCard(label,false);cardMeshes[idx].children[0].material.map=tex;cardMeshes[idx].children[0].material.needsUpdate=true});};
-function loop(){requestAnimationFrame(loop);const t=performance.now()*.001;warm2.intensity=27+Math.sin(t*1.7)*1.8;chandelier.rotation.y=Math.sin(t*.12)*.025;playerBodies.forEach((b,i)=>{b.rotation.y+=Math.sin(t*.65+i)*.0004;b.position.y=-.1+Math.sin(t*.8+i)*.012});const breath=Math.sin(t*.55)*.018;camera.position.y=4.35+breath;camera.position.x=Math.sin(t*.18)*.025;camera.lookAt(0,.35,-.35);own1.position.y=.55+Math.sin(t*1.2)*.012;own2.position.y=.55+Math.sin(t*1.2+.4)*.012;own1.rotation.z=-.08+Math.sin(t*.3)*.008;own2.rotation.z=.08-Math.sin(t*.3)*.008;seatChips.forEach((p,i)=>{p.rotation.y=Math.sin(t*.3+i)*.015});renderer.render(scene,camera)}loop();
+function loop(){requestAnimationFrame(loop);const t=performance.now()*.001;warm2.intensity=27+Math.sin(t*1.7)*1.8;chandelier.rotation.y=Math.sin(t*.12)*.025;playerBodies.forEach((b,i)=>{b.rotation.y+=Math.sin(t*.65+i)*.0004;b.position.y=-.1+Math.sin(t*.8+i)*.012;if(b.userData.buddyMixer)b.userData.buddyMixer.update(.016)});const breath=Math.sin(t*.55)*.018;camera.position.y=4.35+breath;camera.position.x=Math.sin(t*.18)*.025;camera.lookAt(0,.35,-.35);own1.position.y=.55+Math.sin(t*1.2)*.012;own2.position.y=.55+Math.sin(t*1.2+.4)*.012;own1.rotation.z=-.08+Math.sin(t*.3)*.008;own2.rotation.z=.08-Math.sin(t*.3)*.008;seatChips.forEach((p,i)=>{p.rotation.y=Math.sin(t*.3+i)*.015});renderer.render(scene,camera)}loop();
 }catch(e){console.error('Poker 3D scene error',e);canvas.style.background='radial-gradient(ellipse,#24684c,#0a2018)'}
 })();
 </script></body></html>
