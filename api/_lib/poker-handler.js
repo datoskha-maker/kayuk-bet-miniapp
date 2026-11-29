@@ -49,7 +49,7 @@ export default async function handler(req, res) {
       const { data: myGameSeat } = game ? await supabase.from('poker_game_players').select('hole_cards,stack,street_contribution,last_action').eq('game_id', game.id).eq('user_id', profile.id).maybeSingle() : { data: null };
       return send(res, 200, { room, game, game_players: gamePlayers || [], my_game_seat: myGameSeat, players: (seats || []).map(s => {
         const p = (players || []).find(x => x.id === s.user_id);
-        return { ...s, name: p?.display_name || p?.username || 'Игрок', avatar_id: s.avatar_id || 'mr-incredible', is_me: s.user_id === profile.id };
+        return { ...s, name: p?.display_name || p?.username || 'Игрок', avatar_id: s.avatar_id || 'bob', is_me: s.user_id === profile.id };
       }), me: profile.id });
     }
 
@@ -96,8 +96,8 @@ export default async function handler(req, res) {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   if (!body || typeof body !== 'object') return send(res, 400, { error: 'Некорректный запрос' });
 
-  const allowedAvatars = ['mr-incredible','elastigirl','violet','dash','jack-jack','frozone','buddy'];
-  const avatarId = allowedAvatars.includes(String(body.avatar_id || '')) ? String(body.avatar_id) : 'mr-incredible';
+  const allowedAvatars = ['jack-jack','elastica','bob','shastik','frozone','edna','buddy'];
+  const avatarId = allowedAvatars.includes(String(body.avatar_id || '')) ? String(body.avatar_id) : 'bob';
   let result;
   if (body.action === 'create') {
     const capacity = Number(body.capacity);
