@@ -128,6 +128,16 @@ export default async function handler(req, res) {
     if (!/^[A-F0-9]{6}$/.test(code)) return send(res, 400, { error: 'Проверь код комнаты' });
     const { data, error } = await supabase.rpc('poker_join_room', { p_user_id: profile.id, p_code: code });
     result = { data, error };
+  } else if (body.action === 'ready') {
+    const roomId = String(body.room_id || '');
+    if (!/^[0-9a-f-]{36}$/i.test(roomId)) return send(res, 400, { error: 'Некорректная комната' });
+    const { data, error } = await supabase.rpc('poker_set_ready', { p_room_id: roomId, p_user_id: profile.id });
+    result = { data, error };
+  } else if (body.action === 'start_ready_game') {
+    const roomId = String(body.room_id || '');
+    if (!/^[0-9a-f-]{36}$/i.test(roomId)) return send(res, 400, { error: 'Некорректная комната' });
+    const { data, error } = await supabase.rpc('poker_begin_ready_game', { p_room_id: roomId });
+    result = { data: { game_id: data }, error };
   } else if (body.action === 'play') {
     const roomId = String(body.room_id || '');
     const move = String(body.move || '');
