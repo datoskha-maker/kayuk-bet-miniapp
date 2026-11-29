@@ -136,7 +136,7 @@ function renderReadyState(d){
  btn.classList.toggle('hide',!full||starting||!!d.game);
  btn.disabled=!!me?.is_ready||starting;
  btn.textContent=me?.is_ready?'ТЫ ГОТОВ':'ГОТОВ';
- status.textContent=starting?'ВСЕ ГОТОВЫ · НАЧИНАЕМ':(full?(d.players.filter(p=>p.is_ready).length+'/'+d.room.capacity+' ГОТОВЫ · ТВОЯ ОЧЕРЕДЬ НАЛАЖАТЬ «ГОТОВ»'):'ОЖИДАЕМ '+(d.room.capacity-d.players.length)+' ИГРОК(А)');
+ status.textContent=starting?'ВСЕ ГОТОВЫ · НАЧИНАЕМ':(full?(d.players.filter(p=>p.is_ready).length+'/'+d.room.capacity+' ГОТОВЫ · НАЖМИ «ГОТОВ», ЧТОБЫ ПОДТВЕРДИТЬ'):'ОЖИДАЕМ '+(d.room.capacity-d.players.length)+' ИГРОК(А)');
  if(starting){startReadyCountdown(d.room.ready_at)}else{stopReadyCountdown();countdown.classList.add('hide');readyStartRequested=false}
 }
 function stopReadyCountdown(){if(readyTicker){clearInterval(readyTicker);readyTicker=null}}
