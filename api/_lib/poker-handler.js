@@ -45,7 +45,8 @@ export default async function handler(req, res) {
         const refreshed = await supabase.from('poker_games').select('id,hand_no,status,dealer_seat,current_turn_seat,current_bet,min_raise,pot,board,action_deadline,last_action').eq('id', game.id).maybeSingle();
         game = refreshed.data;
       }
-      const gamePlayerFields=game?.status==='complete'?'user_id,seat,stack,street_contribution,folded,all_in,last_action,hole_cards':'user_id,seat,stack,street_contribution,folded,all_in,last_action';\n      const { data: gamePlayers } = game ? await supabase.from('poker_game_players').select(gamePlayerFields).eq('game_id', game.id).order('seat') : { data: [], error: null };
+      const gamePlayerFields=game?.status==='complete'?'user_id,seat,stack,street_contribution,folded,all_in,last_action,hole_cards':'user_id,seat,stack,street_contribution,folded,all_in,last_action';
+      const { data: gamePlayers } = game ? await supabase.from('poker_game_players').select(gamePlayerFields).eq('game_id', game.id).order('seat') : { data: [], error: null };
       const gamePlayersPublic=(gamePlayers||[]).map(p=>p.folded?{...p,hole_cards:null}:p);
       const { data: myGameSeat } = game ? await supabase.from('poker_game_players').select('hole_cards,stack,street_contribution,last_action').eq('game_id', game.id).eq('user_id', profile.id).maybeSingle() : { data: null };
       return send(res, 200, { room, game, game_players: gamePlayersPublic, my_game_seat: myGameSeat, players: (seats || []).map(s => {
