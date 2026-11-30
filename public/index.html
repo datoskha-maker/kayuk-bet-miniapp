@@ -796,58 +796,9 @@ body .app #home button[onclick*="toggleCompetitions"] small { display:none !impo
 body .app #home > button[onclick*="toggleCompetitions"],
 body .app #home > .quick { display:none !important; }
 </style></head><body><div class="app"><header><div class="brand"><div class="logo">КБ</div><div><b>КАЮК BET</b><div class="sub">ЛИГА СВОИХ · DEMO</div></div></div><div class="avatar" id="avatar">К</div></header><main>
-<section class="page active" id="home"><div class="balance"><div class="balance-art" aria-hidden="true"></div><div class="eyebrow">ТВОЙ ИГРОВОЙ БАЛАНС</div><div class="amount" id="balance">100 000 ₽</div><div class="balancefoot"><span class="muted">Только виртуальные средства</span><span class="pill">● DEMO</span></div></div><button onclick="page('line');selectCompetition('Все');toggleCompetitions()" style="display:flex!important;visibility:visible!important;opacity:1!important;width:100%;min-height:76px;align-items:center;gap:12px;text-align:left;margin:14px 0 18px;padding:16px;border:1px solid #426889;border-radius:16px;background:linear-gradient(110deg,#203C54,#182533);color:#F2F6FA;font-size:14px;font-weight:800"><span style="font-size:28px;flex-shrink:0">🏆</span><span style="display:flex;flex:1;min-width:0;flex-direction:column;gap:5px"><b>Чемпионаты и турниры</b><small style="font-size:10px;line-height:1.4;color:#B7D1E5;font-weight:500">РПЛ · Серия А · Ла Лига · Бундеслига · АПЛ · Лига чемпионов · ЧМ</small></span><span style="font-size:28px;color:#8CC6F2">›</span></button><div class="quick"><button onclick="page('line')"><span>⚽</span>Матчи</button><button onclick="page('slip')"><span>🎟️</span>Купон <i id="count"></i></button><button onclick="page('rating')"><span>🏅</span>Рейтинг</button></div><button class="competition-home" onclick="page('slots')" style="margin:0 0 22px;border-color:#8c6a2c;background:linear-gradient(110deg,#3a2b17,#1b2430)"><span>🎰</span><span class="competition-home-copy"><b>КАЮК SLOTS</b><small>Крути барабаны · джекпот ×500 · только виртуальные ₽</small></span><span class="competition-home-arrow" style="color:#e6c47b">›</span></button><button class="slice-card" onclick="page('slice')"><span class="slice-card-icon">⚔️</span><span class="slice-card-copy"><b>КАЮК SLICE</b><small>Режь бутылки и фрукты · зарабатывай виртуальные ₽</small></span><span class="slice-card-arrow">›</span></button><div class="head"><h2>Ближайшие матчи</h2><button onclick="page('line')">Вся линия ↗</button></div><div id="homeMatches"></div><p class="notice">События создаёт администратор. Итоги рассчитанных матчей остаются в архиве. Используются только виртуальные средства.</p></section>
-<section class="page" id="slice">
-  <button class="chip" onclick="page('home')">← Главная</button>
-  <div class="slice-gamebar"><div class="head"><h2>⚔️ КАЮК SLICE</h2><span class="pill">ARCADE</span></div></div>
-  <div class="slice-intro">
-    <div class="slice-title">РЕЖЬ. СОБИРАЙ. ЗАРАБАТЫВАЙ.</div>
-    <div class="slice-subtitle">3 жизни · раунд до последнего сердечка · каждое очко = 1 виртуальная единица на общем балансе КАЮК BET.</div>
-    <div class="slice-rules"><div class="slice-rule"><b>❤️ ×3</b><small>Жизни</small></div><div class="slice-rule"><b>×2 / ×3 / ×5</b><small>Бонусы</small></div><div class="slice-rule"><b>1:1</b><small>Обмен очков</small></div></div>
-  </div>
-  <div class="slice-hud hidden" id="sliceHud">
-    <div class="slice-hud-item"><small>СЧЁТ</small><b id="sliceScore">0</b></div>
-    <div class="slice-hud-item"><small>ЖИЗНИ</small><b id="sliceLives">❤️❤️❤️</b></div>
-    <div class="slice-hud-item"><small>СЕРИЯ</small><b id="sliceStreak">0</b></div><div class="slice-hud-item"><small>БУСТ</small><b id="sliceMultiplier">×1</b></div>
-  </div>
-  <div class="slice-stage" id="sliceStage">
-    <div id="sliceGame" aria-label="Игровое поле КАЮК SLICE"></div>
-    <div class="slice-overlay" id="sliceIntro">
-      <h3>ГОТОВ РЕЗАТЬ?</h3>
-      <p>Веди пальцем по экрану, разрезай предметы и собирай очки. Берегись бомб и опасных бутылок. Кокос и банан возвращают жизнь.</p>
-      <button class="primary" id="sliceStart">НАЧАТЬ ИГРУ</button>
-    </div>
-    <div class="slice-overlay hidden" id="sliceEnd">
-      <h3 id="sliceEndTitle">ИГРА ОКОНЧЕНА</h3>
-      <div class="slice-end-score" id="sliceFinalScore">0</div>
-      <div class="slice-reward" id="sliceReward">Награда зачисляется…</div>
-      <p>Твой результат попадёт в общую таблицу рекордов.</p>
-      <button class="primary" id="slicePlayAgain">ИГРАТЬ ЕЩЁ</button>
-    </div>
-  </div>
-  <div class="slice-board">
-    <div class="slice-board-head"><h3>🏆 РЕКОРДЫ ИГРОКОВ</h3><span>Лучший результат</span></div>
-    <div id="sliceMyRank" class="muted" style="margin:4px 0 10px">Загружаем рейтинг…</div>
-    <div id="sliceLeaderboard"><div class="empty">Загружаем таблицу рекордов…</div></div>
-  </div>
-  <p class="slice-footnote">Награды виртуальные. Результат одной сессии зачисляется один раз и записывается в историю операций.</p>
-  <div class="stats"><div class="stat"><span>Общий баланс</span><b id="sliceBalance">—</b></div></div>
-</section>
-
+<section class="page active" id="home"><div class="balance"><div class="balance-art" aria-hidden="true"></div><div class="eyebrow">ТВОЙ ИГРОВОЙ БАЛАНС</div><div class="amount" id="balance">100 000 ₽</div><div class="balancefoot"><span class="muted">Только виртуальные средства</span><span class="pill">● DEMO</span></div></div><button onclick="page('line');selectCompetition('Все');toggleCompetitions()" style="display:flex!important;visibility:visible!important;opacity:1!important;width:100%;min-height:76px;align-items:center;gap:12px;text-align:left;margin:14px 0 18px;padding:16px;border:1px solid #426889;border-radius:16px;background:linear-gradient(110deg,#203C54,#182533);color:#F2F6FA;font-size:14px;font-weight:800"><span style="font-size:28px;flex-shrink:0">🏆</span><span style="display:flex;flex:1;min-width:0;flex-direction:column;gap:5px"><b>Чемпионаты и турниры</b><small style="font-size:10px;line-height:1.4;color:#B7D1E5;font-weight:500">РПЛ · Серия А · Ла Лига · Бундеслига · АПЛ · Лига чемпионов · ЧМ</small></span><span style="font-size:28px;color:#8CC6F2">›</span></button><div class="quick"><button onclick="page('line')"><span>⚽</span>Матчи</button><button onclick="page('slip')"><span>🎟️</span>Купон <i id="count"></i></button><button onclick="page('rating')"><span>🏅</span>Рейтинг</button></div><div class="head"><h2>Ближайшие матчи</h2><button onclick="page('line')">Вся линия ↗</button></div><div id="homeMatches"></div><p class="notice">События создаёт администратор. Итоги рассчитанных матчей остаются в архиве. Используются только виртуальные средства.</p></section>
 <section class="page" id="line"><div class="head"><h2>Линия и архив</h2><button onclick="toggleCompetitions()">🏆 Чемпионаты и турниры</button></div><div id="competitionPanel" style="display:none"><div class="head"><h3>Выбери соревнование</h3><button onclick="selectCompetition('Все')">Все события</button></div><div id="competitionFolders" class="chips"></div></div><div id="activeCompetition" class="pill" style="display:inline-block;margin:4px 0 12px">Все соревнования</div><div id="lineMatches"></div><p class="notice">Открытые события и архив рассчитанных матчей сгруппированы по соревнованиям. Все ставки — виртуальные.</p></section>
 <section class="page" id="event"><button class="chip" onclick="page('line')">← Назад к линии</button><div id="eventDetails"></div></section><section class="page" id="slip"><div class="head"><h2>Купон ставки</h2><button onclick="clearSlip()">Очистить</button></div><div id="slipList"></div><div id="slipForm" style="display:none"><label class="field" id="stakeLabel">Сумма ставки, ₽</label><input id="stake" type="number" inputmode="numeric" min="1" value="5000" oninput="summary()"><div class="chips"><button class="chip" onclick="setStake(1000)">1 000 ₽</button><button class="chip" onclick="setStake(5000)">5 000 ₽</button><button class="chip" onclick="setStake(10000)">10 000 ₽</button></div><div class="summary"><span>Общий коэффициент</span><strong id="odds">1.00</strong></div><div class="summary"><span>Возможная выплата</span><strong id="payout">5 000 ₽</strong></div><button class="primary" id="place" onclick="bet()">Подтвердить виртуальную ставку</button></div></section>
-<section class="page" id="slots">
-<div class="head"><h2>🎰 КАЮК SLOTS</h2><span class="pill" style="color:#e6c47b;background:#392b18">VIRTUAL</span></div>
-<div class="slots-hero"><div class="slots-kicker">KAYUK BET · CASINO MODE</div><div class="slots-title">GOLDEN JACKPOT</div><div class="slots-subtitle">Три символа. Один шанс. Только виртуальные средства.</div>
-<div class="slots-machine"><div class="slot-reel" id="slotReel0">🍒</div><div class="slot-reel" id="slotReel1">💎</div><div class="slot-reel" id="slotReel2">⭐</div></div><div id="slotsResult" class="slots-result">Выбери ставку и нажми «КРУТИТЬ»</div></div>
-
-<div class="head"><h2>Размер ставки</h2><span class="muted">Общий баланс</span></div><div class="slots-stakes"><button class="slots-stake active" data-stake="10" onclick="selectSlotStake(10)">10 ₽</button><button class="slots-stake" data-stake="20" onclick="selectSlotStake(20)">20 ₽</button><button class="slots-stake" data-stake="30" onclick="selectSlotStake(30)">30 ₽</button><button class="slots-stake" data-stake="50" onclick="selectSlotStake(50)">50 ₽</button><button class="slots-stake" data-stake="100" onclick="selectSlotStake(100)">100 ₽</button></div><div class="slots-custom"><label for="slotsCustomStake">Или введи свою сумму (от 10 до 100 000 ₽)</label><div class="slots-custom-row"><input id="slotsCustomStake" type="number" inputmode="numeric" min="10" max="100000" step="1" placeholder="Например, 250" oninput="setCustomSlotStake(this.value)"><button type="button" onclick="applyCustomSlotStake()">Применить</button></div><small>Ставка должна быть целым числом и не превышать баланс.</small></div>
-<button class="slots-spin" id="slotsSpin" onclick="spinSlots()">🎰 КРУТИТЬ БАРАБАНЫ</button>
-<div class="personal-luck" id="personalLuckPanel"><div class="personal-luck-row"><div class="personal-luck-copy"><b>🍀 Личная удача</b><small>Приватный режим администратора · повышенная частота выплат</small></div><input class="personal-luck-toggle" id="personalLuckToggle" type="checkbox" aria-label="Включить личную удачу" onchange="setPersonalLuckMode(this.checked)"></div><div class="personal-luck-state" id="personalLuckState">Выключено · обычный режим</div></div>
-<div class="slots-info"><div class="stat"><span>Твой баланс</span><b id="slotsBalance">—</b></div><div class="stat"><span>Последняя выплата</span><b id="slotsLastPayout">—</b></div></div>
-<div class="casino-board"><div class="casino-board-head"><h3>🏆 Итоги казино</h3><span>ПРИБЫЛЬ / УБЫТОК</span></div><div id="casinoSummary" class="casino-summary"><div class="casino-summary-card"><span>Вращений</span><b>Загрузка…</b></div><div class="casino-summary-card"><span>Поставлено</span><b>Загрузка…</b></div><div class="casino-summary-card"><span>Выплачено</span><b>Загрузка…</b></div><div class="casino-summary-card net"><span>Общий результат</span><b>Загрузка…</b></div></div><div id="casinoLeaderboard"><div class="empty">Загружаем результаты игроков…</div></div><div class="casino-board-foot">Суммарный результат = выплаты минус ставки · только виртуальные ₽</div></div>
-<div class="slots-paytable"><div class="head" style="margin-top:0"><h2>Таблица выплат</h2><span class="muted">Множитель ставки</span></div><div class="slots-payrow"><span>Главный приз</span><b style="color:#ffe29a">×500</b></div><div class="slots-payrow"><span>Супервыигрыш</span><b>×20</b></div><div class="slots-payrow"><span>Большой выигрыш</span><b>×10</b></div><div class="slots-payrow"><span>Выигрыш</span><b>×5</b></div><div class="slots-payrow"><span>Малый выигрыш</span><b>×2</b></div></div>
-<p class="notice">Ставка списывается с общего виртуального баланса. Результат и выплата рассчитываются на сервере. Слоты не используют реальные деньги.</p></section>
 <section class="page" id="rating"><div class="head"><h2>Рейтинг игроков</h2><span class="pill">TOP</span></div><div id="leaders"></div><div class="head"><h2>💰 Касса Каюка</h2><span class="pill">ОБЩАЯ</span></div><div class="stats"><div class="stat"><span>Всего ставок</span><b id="cashBets">0</b></div><div class="stat"><span>Оборот</span><b id="cashTurnover">0 ₽</b></div><div class="stat"><span>Выплачено</span><b id="cashPayouts">0 ₽</b></div><div class="stat"><span>Активные ставки</span><b id="cashPending">0</b></div></div><p class="notice">Рейтинг показывает баланс, победы и прибыль по рассчитанным ставкам. Касса считает виртуальный оборот участников.</p></section>
 <section class="page" id="profile"><div class="head"><h2>Профиль игрока</h2></div><div class="profile"><div class="person">👤</div><b id="name">Игрок Каюка</b><div class="muted" id="tgid">Демо-профиль</div><span class="pill" style="display:inline-block;margin-top:12px">УЧАСТНИК ЛИГИ</span></div><div class="stats"><div class="stat"><span>Текущий баланс</span><b id="pbal">100 000 ₽</b></div><div class="stat"><span>Ставок сделано</span><b id="bets">0</b></div><div class="stat"><span>Выиграно ставок</span><b id="playerWins">0</b></div><div class="stat"><span>Прибыль / убыток</span><b id="playerProfit">0 ₽</b></div></div><button class="primary" onclick="page('rating')" style="margin-top:18px">🏅 Рейтинг игроков</button><div class="head"><h2>История ставок</h2></div><div id="history"></div><section id="adminPanel" class="adminbox" style="display:none"><div class="head" style="margin-top:0"><h2>⚙️ Управление балансом</h2></div><p class="muted">Задавай каждому игроку индивидуальный виртуальный баланс. Игрок должен хотя бы раз открыть приложение.</p><div id="adminPlayers"></div>
 <div class="head"><h2>⚽ Создать / изменить матч</h2></div><p class="muted">У каждого матча свой независимый набор рынков. Чтобы добавить или изменить рынки существующего матча, нажми «Изменить» именно у него в списке ниже.</p>
@@ -860,7 +811,7 @@ body .app #home > .quick { display:none !important; }
 <div class="head"><h2>Матчи и линия</h2></div><div id="adminMatches"></div>
 <div class="head"><h2>Ставки на расчёт</h2></div><div id="adminPendingBets"></div>
 </section><button class="primary" onclick="resetDemo()">Сбросить демо-данные</button></section><div class="foot">КАЮК BET · развлекательный прототип · без реальных денег</div></main>
-<nav class="tabs"><button class="tab active" data-p="home" onclick="page('home')"><span>⌂</span>Главная</button><button class="tab" data-p="line" onclick="page('line')"><span>⚽</span>Линия</button><button class="tab" type="button" onclick="location.href='/luna.html'" aria-label="Открыть игру Луна"><span>🐾</span>Луна</button><button class="tab" data-p="slip" onclick="page('slip')"><span>🎟</span>Купон</button><button class="tab" type="button" onclick="playCasinoOpening(event)" aria-label="Открыть KAYUK CASINO"><span>♠️</span>Casino</button><button class="tab" data-p="profile" onclick="page('profile')"><span>◉</span>Профиль</button></nav><div class="toast" id="toast"></div></div>
+<nav class="tabs"><button class="tab active" data-p="home" onclick="page('home')"><span>⌂</span>Главная</button><button class="tab" data-p="line" onclick="page('line')"><span>⚽</span>Линия</button><button class="tab" data-p="slip" onclick="page('slip')"><span>🎟</span>Купон</button><button class="tab" type="button" onclick="playCasinoOpening(event)" aria-label="Открыть KAYUK CASINO"><span>♠️</span>Casino</button><button class="tab" data-p="profile" onclick="page('profile')"><span>◉</span>Профиль</button></nav><div class="toast" id="toast"></div></div>
 <script>
 const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#10151D');tg.setBackgroundColor('#10151D')}catch(e){}}
 let games=[];let globalMarketTemplates=[];const outcomes=['П1','X','П2'];let s;try{s={bal:0,slip:JSON.parse(localStorage.getItem('kayukSlip')||'[]'),history:[]}}catch(e){s={bal:0,slip:[],history:[]}}let apiReady=false,serverLeaders=[],adminUsers=[],isAdmin=false,manualMatches=[],pendingAdminBets=[],playerStats={bets:0,won:0,lost:0,pending:0,profit:0},cashStats={totalBets:0,turnover:0,payouts:0};
@@ -905,123 +856,8 @@ async function spinSlots(){
 }
 
 function resetDemo(){toast('Баланс и историю нельзя сбросить локально. Обратись к администратору.')}render();renderSlotBalance();addMarketEditor();addMarketEditor('',[],'globalMarketBuilder');loadProfile();loadOwnEvents();setInterval(loadOwnEvents,60000);
-</script><script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js" defer></script><script src="/slice-phaser.js?v=20261111-bombscale5" defer></script><div id="catPremiere" aria-label="3D-котик" style="position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483647!important;overflow:hidden!important;background:transparent!important;pointer-events:none!important"></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module">
-(async function(){
- const host=document.getElementById('catPremiere');
- if(!host)return;
- try{
-  const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-  const GLTFLoader=(await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js')).GLTFLoader;
-  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
-  renderer.setClearColor(0x000000,0);
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.15;
-  renderer.domElement.style.cssText='position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;display:block!important;pointer-events:none!important';
-  host.appendChild(renderer.domElement);
-
-  const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(35,window.innerWidth/Math.max(1,window.innerHeight),0.1,100);
-  camera.position.set(0,0,7.2);
-  camera.lookAt(0,0,0);
-  scene.add(new THREE.HemisphereLight(0xffffff,0x66788c,2.4));
-  const key=new THREE.DirectionalLight(0xffffff,2.7);
-  key.position.set(-3,5,6);
-  scene.add(key);
-  const fill=new THREE.DirectionalLight(0xb6d9ff,1.25);
-  fill.position.set(3,2,-4);
-  scene.add(fill);
-
-  const walker=new THREE.Group();
-  scene.add(walker);
-  const modelName='Sit_Down_Test.glb';
-  const modelUrl='https://raw.githubusercontent.com/datoskha-maker/kayuk-bet-miniapp/main/'+encodeURIComponent(modelName);
-  const backupUrl='https://cdn.jsdelivr.net/gh/datoskha-maker/kayuk-bet-miniapp@main/'+encodeURIComponent(modelName);
-  const loader=new GLTFLoader();
-  const loadModel=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
-  let gltf;
-  try{gltf=await loadModel(modelUrl)}catch(primaryError){console.warn('Primary cat model host failed; trying backup CDN',primaryError);gltf=await loadModel(backupUrl)}
-  const model=gltf.scene;
-  const bounds=new THREE.Box3().setFromObject(model);
-  const size=bounds.getSize(new THREE.Vector3());
-  const center=bounds.getCenter(new THREE.Vector3());
-  model.position.sub(center);
-  model.scale.setScalar(0.1155/Math.max(size.y,0.01));
-  walker.add(model);
-
-  const clip=gltf.animations.find(a=>/walk/i.test(a.name))||gltf.animations[0];
-  const mixer=new THREE.AnimationMixer(model);
-  if(clip){
-   const action=mixer.clipAction(clip);
-   action.setLoop(THREE.LoopRepeat,Infinity);
-   action.play();
-  }
-
-  const position=new THREE.Vector2(0,0);
-  const target=new THREE.Vector2(0,0);
-  let last=0;
-  let pauseUntil=0;
-  let speed=0.55;
-
-  function chooseTarget(){
-   const halfH=camera.position.z*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-   const halfW=halfH*camera.aspect;
-   const marginX=Math.min(0.48,halfW*0.35);
-   const marginY=Math.min(0.58,halfH*0.25);
-   target.set(
-    THREE.MathUtils.randFloat(-Math.max(0.08,halfW-marginX),Math.max(0.08,halfW-marginX)),
-    THREE.MathUtils.randFloat(-Math.max(0.08,halfH-marginY),Math.max(0.08,halfH-marginY))
-   );
-   speed=THREE.MathUtils.randFloat(0.42,0.72);
-  }
-  function resize(){
-   const w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);
-   camera.aspect=w/h;
-   camera.updateProjectionMatrix();
-   renderer.setSize(w,h,false);
-   chooseTarget();
-  }
-  window.addEventListener('resize',resize,{passive:true});
-  window.addEventListener('orientationchange',resize,{passive:true});
-  chooseTarget();
-
-  function tick(now){
-   requestAnimationFrame(tick);
-   const dt=last?Math.min((now-last)/1000,0.05):0;
-   last=now;
-   if(document.hidden)return;
-   const dx=target.x-position.x;
-   const dy=target.y-position.y;
-   const distance=Math.hypot(dx,dy);
-   if(distance<0.07){
-    if(!pauseUntil)pauseUntil=now+THREE.MathUtils.randFloat(450,1300);
-    if(now>=pauseUntil){
-     pauseUntil=0;
-     chooseTarget();
-    }
-   }else{
-    pauseUntil=0;
-    const step=Math.min(distance,speed*dt);
-    position.x+=(dx/distance)*step;
-    position.y+=(dy/distance)*step;
-    if(Math.abs(dx)>0.025)walker.rotation.y=dx>0?0:Math.PI;
-   }
-   walker.position.set(position.x,position.y,0);
-   mixer.update(dt);
-   renderer.render(scene,camera);
-  }
-  resize();
-  requestAnimationFrame(tick);
-  window.__kayukCat3DReady=true;
- }catch(err){
-  console.error('KAYUK BET 3D cat failed to load:',err);
-  window.__kayukCat3DError=String(err&&err.message||err);
- }
-})();
 </script>
+
 <script>
 function playCasinoOpening(event){
   if(event){event.preventDefault();event.stopPropagation()}
