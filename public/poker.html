@@ -148,7 +148,7 @@ function startReadyCountdown(readyAt){
   num.textContent=String(Math.max(1,remaining));
   if(remaining<=0&&!readyStartRequested){readyStartRequested=true;stopReadyCountdown();beginReadyGame()}
  };
- update();if(!readyStartRequested&&!readyTicker)readyTicker=setInterval(update,100);
+ update();if(!readyStartRequested&&!readyTicker)readyTicker=setInterval(update,1000);
 }
 async function markReady(){const b=document.getElementById('readyBtn');b.disabled=true;try{await request(api,{method:'POST',body:JSON.stringify({action:'ready',room_id:roomId})});await refreshRoom()}catch(e){b.disabled=false;toast(e.message)}}
 async function beginReadyGame(){try{await request(api,{method:'POST',body:JSON.stringify({action:'start_ready_game',room_id:roomId})});await refreshRoom()}catch(e){readyStartRequested=false;toast(e.message);await refreshRoom()}}
