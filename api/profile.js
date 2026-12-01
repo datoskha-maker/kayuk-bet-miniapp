@@ -107,17 +107,31 @@ export default async function handler(req, res) {
     return res.status(410).json({ error: 'Luna has been removed from KAYUK BET' });
   }
 
-  const { data: bets, error: betsError } = await supabase
-    .from('bets')
-    .select('id, event_title, selection, stake, odds, status, potential_payout, created_at')
-    .eq('user_id', profile.id)
-    .order('created_at', { ascending: false })
-    .limit(50);
+  const [
+    { data: bets, error: betsError },
+    { data: balances, error: leadersError },
+    { data: allBets, error: allBetsError }
+  ] = await Promise.all([
+    supabase
+      .from('bets')
+      .select('id, event_title, selection, stake, odds, status, potential_payout, created_at')
+      .eq('user_id', profile.id)
+      .order('created_at', { ascending: false })
+      .limit(50),
+    supabase
+      .from('balances')
+      .select('user_id, balance')
+      .order('balance', { ascending: false })
+      .limit(20),
+    supabase
+      .from('bets')
+      .select('user_id, stake, odds, status, potential_payout')
+      .order('created_at', { ascending: false })
+      .limit(5000)
+  ]);
   if (betsError) return res.status(500).json({ error: 'Bet history query failed' });
-
-  const { data: balances, error: leadersError } = await supabase
-    .from('balances').select('user_id, balance').order('balance', { ascending: false }).limit(20);
   if (leadersError) return res.status(500).json({ error: 'Leaderboard query failed' });
+  if (allBetsError) return res.status(500).json({ error: 'Leaderboard statistics query failed' });
 
   const userIds = (balances || []).map(row => row.user_id);
   let leaderProfiles = [];
@@ -127,10 +141,6 @@ export default async function handler(req, res) {
     if (leaderProfilesError) return res.status(500).json({ error: 'Leaderboard profile query failed' });
     leaderProfiles = data || [];
   }
-
-
-  const { data: allBets, error: allBetsError } = await supabase.from('bets').select('user_id, stake, odds, status, potential_payout').order('created_at', { ascending: false }).limit(5000);
-  if (allBetsError) return res.status(500).json({ error: 'Leaderboard statistics query failed' });
   const statsByUser = new Map();
   for (const bet of allBets || []) {
     const stat = statsByUser.get(bet.user_id) || { bets: 0, won: 0, lost: 0, pending: 0, profit: 0 };
