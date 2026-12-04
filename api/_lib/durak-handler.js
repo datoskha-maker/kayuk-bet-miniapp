@@ -127,9 +127,9 @@ function applyAction(original, userId, action, card) {
     if (!target) throw new Error('Все карты уже побиты');
     if (!beats(target.attack_card,card,state.trump_suit)) throw new Error('Эта карта не бьёт атакующую');
     setHand(state,userId,handFor(state,userId).filter(x=>x!==card));
-    markOut(state,userId);
     target.defend_card=card;
     if (state.table.every(row=>row.defend_card)) {
+      markOut(state,userId);
       const nextThrower=nextSeatPlayer(state,state.last_thrower,p=>p.user_id!==state.defender && !(state.out_order||[]).includes(p.user_id) && handFor(state,p.user_id).length>0);
       if(nextThrower){state.phase='throw';state.passers=[];state.turn=nextThrower;}
       else {const result=finishRound(state,false);return {state,finished:result.finished,winner:result.winner};}
