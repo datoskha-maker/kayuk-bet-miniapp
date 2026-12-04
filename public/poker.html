@@ -415,3 +415,27 @@ html,body{overscroll-behavior:none;-webkit-overflow-scrolling:auto}
 .fp-card.deal-card{animation:dealCardIntoPlace .48s cubic-bezier(.18,.75,.22,1) both}
 @keyframes dealCardIntoPlace{0%{opacity:0;transform:translateY(-28px) translateX(10px) rotate(12deg) scale(.72)}70%{opacity:1;transform:translateY(3px) rotate(-2deg) scale(1.04)}100%{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
 </style>
+
+<style>
+/* Fix iPhone/Telegram touch hit-testing for poker controls */
+#tableScreen:not(.hide) #actionPanel.fp-actions{
+ position:absolute!important;z-index:100!important;pointer-events:auto!important;
+ isolation:isolate;touch-action:manipulation!important;
+}
+#tableScreen:not(.hide) #actionPanel.fp-actions *{
+ pointer-events:auto!important;touch-action:manipulation!important;
+}
+#tableScreen:not(.hide) #actionPanel.fp-actions button,
+#tableScreen:not(.hide) #actionPanel.fp-actions input{
+ position:relative;z-index:101;pointer-events:auto!important;
+ -webkit-appearance:none;appearance:none;
+}
+#tableScreen:not(.hide) .chip-flight-layer,
+#tableScreen:not(.hide) #deckAnimation,
+#tableScreen:not(.hide) #streetAnnouncement,
+#tableScreen:not(.hide) .fp-card-dub,
+#tableScreen:not(.hide) .fp-opponents{
+ pointer-events:none!important;
+}
+#tableScreen:not(.hide) .fp-3d-stage{isolation:isolate}
+</style>
