@@ -206,7 +206,7 @@ export default async function handler(req,res) {
     const userIds=[...new Set((seats||[]).map(x=>x.user_id))];
     const {data:profiles,error:profilesError}=userIds.length?await supabase.from('profiles').select('id,username,display_name').in('id',userIds):{data:[],error:null};
     if(profilesError)return send(res,500,{error:'Не удалось загрузить профили'});
-    const {data:membership,error:membershipError}=await supabase.from('durak_room_players').select('room_id,seat').eq('user_id',profile.id).maybeSingle();
+    const {data:membership,error:membershipError}=await supabase.from('durak_room_players').select('room_id,seat,joined_at').eq('user_id',profile.id).order('joined_at',{ascending:false}).limit(1).maybeSingle();
     if(membershipError)return send(res,500,{error:'Не удалось проверить текущую комнату'});
     let activeRoom=null;
     if(membership?.room_id){
