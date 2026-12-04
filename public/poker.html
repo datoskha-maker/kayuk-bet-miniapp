@@ -275,14 +275,18 @@ const cameraTarget=new THREE.Vector3(0,.18,-.2);
 function resize(){const stage=canvas.parentElement;const w=Math.max(1,stage?.clientWidth||window.innerWidth),h=Math.max(1,stage?.clientHeight||window.innerHeight);const aspect=w/h;renderer.setSize(w,h,false);camera.aspect=aspect;if(aspect>1.2){camera.fov=32;if(!cameraUserMoved)camera.position.set(0,8.5,5.9)}else{camera.fov=42;if(!cameraUserMoved)camera.position.set(0,8.5,7.3)}camera.updateProjectionMatrix();if(!cameraUserMoved)camera.lookAt(cameraTarget)}
 window.poker3dResize=resize;window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas.parentElement);resize();
 // Touch-friendly free-look: one finger rotates view, two fingers pan and pinch to move.
-const viewSurface=canvas.parentElement;viewSurface.style.touchAction='none';viewSurface.style.cursor='grab';
+const viewSurface=canvas.parentElement;viewSurface.style.touchAction='none';viewSurface.style.overscrollBehavior='none';viewSurface.style.webkitUserSelect='none';viewSurface.style.userSelect='none';viewSurface.style.cursor='grab';
+// Keep iOS Safari / Telegram WebView from interpreting camera gestures as page or app swipes.
+const stopPageGesture=e=>{if(e.cancelable)e.preventDefault()};
+viewSurface.addEventListener('touchstart',stopPageGesture,{passive:false});viewSurface.addEventListener('touchmove',stopPageGesture,{passive:false});
+viewSurface.addEventListener('gesturestart',stopPageGesture,{passive:false});viewSurface.addEventListener('gesturechange',stopPageGesture,{passive:false});
 let lookYaw=0,lookPitch=-.75;const lookDirection=new THREE.Vector3();
 function applyLook(){lookDirection.set(Math.sin(lookYaw)*Math.cos(lookPitch),Math.sin(lookPitch),Math.cos(lookYaw)*Math.cos(lookPitch));camera.lookAt(camera.position.clone().add(lookDirection));cameraUserMoved=true}
 function initLook(){const d=cameraTarget.clone().sub(camera.position).normalize();lookYaw=Math.atan2(d.x,d.z);lookPitch=Math.asin(THREE.MathUtils.clamp(d.y,-1,1));applyLook()}
 const activeTouches=new Map();let previousMid=null,previousDistance=0;
 function pointerPoint(e){return{x:e.clientX,y:e.clientY}}
-viewSurface.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;activeTouches.set(e.pointerId,pointerPoint(e));viewSurface.setPointerCapture?.(e.pointerId);viewSurface.style.cursor='grabbing';if(activeTouches.size===1)initLook();if(activeTouches.size===2){const p=[...activeTouches.values()];previousMid={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2};previousDistance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}});
-viewSurface.addEventListener('pointermove',e=>{if(!activeTouches.has(e.pointerId))return;const old=activeTouches.get(e.pointerId),now=pointerPoint(e);activeTouches.set(e.pointerId,now);if(activeTouches.size===1){lookYaw-=(now.x-old.x)*.006;lookPitch=THREE.MathUtils.clamp(lookPitch-(now.y-old.y)*.005,-1.35,1.15);applyLook()}else if(activeTouches.size>=2){const p=[...activeTouches.values()].slice(0,2),mid={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2},dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(previousMid){const right=new THREE.Vector3().crossVectors(lookDirection,new THREE.Vector3(0,1,0)).normalize();const scale=.012;const shift=right.clone().multiplyScalar(-(mid.x-previousMid.x)*scale).add(new THREE.Vector3(0,1,0).multiplyScalar((mid.y-previousMid.y)*scale));camera.position.add(shift);cameraTarget.add(shift);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-9,9);camera.position.y=THREE.MathUtils.clamp(camera.position.y,1.2,10);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-9,9);if(previousDistance>0){const dolly=(previousDistance-dist)*.018;camera.position.addScaledVector(lookDirection,dolly);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-9,9);camera.position.y=THREE.MathUtils.clamp(camera.position.y,1.2,10);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-9,9)}applyLook()}previousMid=mid;previousDistance=dist}});
+viewSurface.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.cancelable)e.preventDefault();e.stopPropagation();activeTouches.set(e.pointerId,pointerPoint(e));viewSurface.setPointerCapture?.(e.pointerId);viewSurface.style.cursor='grabbing';if(activeTouches.size===1)initLook();if(activeTouches.size===2){const p=[...activeTouches.values()];previousMid={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2};previousDistance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}});
+viewSurface.addEventListener('pointermove',e=>{if(!activeTouches.has(e.pointerId))return;if(e.cancelable)e.preventDefault();e.stopPropagation();const old=activeTouches.get(e.pointerId),now=pointerPoint(e);activeTouches.set(e.pointerId,now);if(activeTouches.size===1){lookYaw-=(now.x-old.x)*.006;lookPitch=THREE.MathUtils.clamp(lookPitch-(now.y-old.y)*.005,-1.35,1.15);applyLook()}else if(activeTouches.size>=2){const p=[...activeTouches.values()].slice(0,2),mid={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2},dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(previousMid){const right=new THREE.Vector3().crossVectors(lookDirection,new THREE.Vector3(0,1,0)).normalize();const scale=.012;const shift=right.clone().multiplyScalar(-(mid.x-previousMid.x)*scale).add(new THREE.Vector3(0,1,0).multiplyScalar((mid.y-previousMid.y)*scale));camera.position.add(shift);cameraTarget.add(shift);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-9,9);camera.position.y=THREE.MathUtils.clamp(camera.position.y,1.2,10);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-9,9);if(previousDistance>0){const dolly=(dist-previousDistance)*.018;camera.position.addScaledVector(lookDirection,dolly);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-9,9);camera.position.y=THREE.MathUtils.clamp(camera.position.y,1.2,10);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-9,9)}applyLook()}previousMid=mid;previousDistance=dist}});
 function endPointer(e){activeTouches.delete(e.pointerId);if(activeTouches.size<2){previousMid=null;previousDistance=0}if(!activeTouches.size)viewSurface.style.cursor='grab'}
 viewSurface.addEventListener('pointerup',endPointer);viewSurface.addEventListener('pointercancel',endPointer);viewSurface.addEventListener('lostpointercapture',endPointer);
 initLook();
@@ -319,6 +323,13 @@ let previous=performance.now();function animate(){requestAnimationFrame(animate)
  #actionPanel .fp-action{height:26px!important;min-height:26px!important;font-size:7px!important}
  #actionPanel .fp-bet-controls input{height:26px!important}
 }
+</style>
+
+<style>
+/* Lock the poker camera surface against browser and Telegram WebView swipe gestures */
+html,body{overscroll-behavior:none;-webkit-overflow-scrolling:auto}
+#tableScreen:not(.hide){overscroll-behavior:none;touch-action:none;overflow:hidden}
+#tableScreen #poker3d,#tableScreen #poker3dWrap,#tableScreen .poker3d-wrap{touch-action:none;overscroll-behavior:none}
 </style>
 </body></html>
 <style>
