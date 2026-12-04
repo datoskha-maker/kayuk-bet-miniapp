@@ -18,6 +18,7 @@ const beats = (attack, defense, trump) => {
 };
 const handFor = (state, uid) => Array.isArray(state.hands?.[uid]) ? state.hands[uid] : [];
 const setHand = (state, uid, hand) => { state.hands[uid] = hand; };
+function markOut(state,uid){if(!(state.deck||[]).length&&handFor(state,uid).length===0&&!(state.out_order||[]).includes(uid))state.out_order=[...(state.out_order||[]),uid];}
 const playerList = state => [...(state.players || [])].sort((a,b) => Number(a.seat)-Number(b.seat));
 function nextSeatPlayer(state, uid, predicate = () => true) {
   const ps = playerList(state);
@@ -95,7 +96,7 @@ function finishRound(state, took) {
     }
   }
   state.attacker = nextAttacker || defender;
-  state.defender = nextSeatPlayer(state,state.attacker,p => p.user_id !== state.attacker && !out.has(p.user_id)) || state.attacker;
+  state.defender = nextSeatPlayer(state,state.attacker,p => p.user_id !== state.attacker && !out.has(p.user_id) && handFor(state,p.user_id).length>0) || state.attacker;
   state.turn = state.attacker;
   state.phase = 'attack';
   state.max_cards = handFor(state,state.defender).length;
@@ -112,6 +113,7 @@ function applyAction(original, userId, action, card) {
     if (state.phase !== 'attack' || state.attacker !== userId || state.table.length) throw new Error('Сейчас нельзя начинать атаку');
     if (!validCard(card) || !handFor(state,userId).includes(card)) throw new Error('Этой карты нет у тебя на руках');
     setHand(state,userId,handFor(state,userId).filter(x=>x!==card));
+    markOut(state,userId);
     state.table.push({attack_card:card,defend_card:null,attacker_id:userId});
     state.max_cards = handFor(state,state.defender).length;
     state.phase='defend'; state.turn=state.defender; state.last_thrower=userId;
@@ -125,15 +127,12 @@ function applyAction(original, userId, action, card) {
     if (!target) throw new Error('Все карты уже побиты');
     if (!beats(target.attack_card,card,state.trump_suit)) throw new Error('Эта карта не бьёт атакующую');
     setHand(state,userId,handFor(state,userId).filter(x=>x!==card));
+    markOut(state,userId);
     target.defend_card=card;
     if (state.table.every(row=>row.defend_card)) {
-      state.phase='throw';
-      state.passers=[];
-      state.turn=nextSeatPlayer(state,state.last_thrower,p=>p.user_id!==state.defender && handFor(state,p.user_id).length>0) || state.last_thrower;
-      if (state.turn===state.defender) {
-        const result=finishRound(state,false);
-        return {state,finished:result.finished,winner:result.winner};
-      }
+      const nextThrower=nextSeatPlayer(state,state.last_thrower,p=>p.user_id!==state.defender && !(state.out_order||[]).includes(p.user_id) && handFor(state,p.user_id).length>0);
+      if(nextThrower){state.phase='throw';state.passers=[];state.turn=nextThrower;}
+      else {const result=finishRound(state,false);return {state,finished:result.finished,winner:result.winner};}
     } else {
       state.turn=state.defender;
     }
@@ -151,6 +150,7 @@ function applyAction(original, userId, action, card) {
     if (state.table.length >= Number(state.max_cards || 0)) throw new Error('Больше подкидывать нельзя: достигнут лимит карт');
     if (!sameRankOnTable(card,state.table)) throw new Error('Подкинуть можно только карту такого же достоинства, как на столе');
     setHand(state,userId,handFor(state,userId).filter(x=>x!==card));
+    markOut(state,userId);
     state.table.push({attack_card:card,defend_card:null,attacker_id:userId});
     state.last_thrower=userId; state.phase='defend'; state.turn=state.defender; state.passers=[];
     state.last_action='Подкинута карта: '+card;
