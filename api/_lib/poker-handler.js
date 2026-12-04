@@ -13,10 +13,20 @@ export default async function handler(req, res) {
 
   const supabase = createClient(url, key, { auth: { persistSession: false } });
   const { data: profile, error: profileError } = await supabase
-    .from('profiles').select('id,telegram_id,username,display_name')
+    .from('profiles').select('id,telegram_id,username,display_name,telegram_photo_url')
     .eq('telegram_id', telegramUser.id).maybeSingle();
   if (profileError) return send(res, 500, { error: 'Не удалось загрузить профиль игрока' });
   if (!profile) return send(res, 404, { error: 'Профиль не найден. Открой КАЮК BET и повтори вход.' });
+  const telegramPhoto = typeof telegramUser.photo_url === 'string' ? telegramUser.photo_url : '';
+  if (telegramPhoto) {
+    try {
+      const parsedPhoto = new URL(telegramPhoto);
+      if (parsedPhoto.protocol === 'https:' && profile.telegram_photo_url !== telegramPhoto) {
+        const { error: photoUpdateError } = await supabase.from('profiles').update({ telegram_photo_url: telegramPhoto }).eq('id', profile.id);
+        if (!photoUpdateError) profile.telegram_photo_url = telegramPhoto;
+      }
+    } catch {}
+  }
 
   if (req.method === 'GET') {
     const roomId = String(req.query?.room_id || '');
@@ -35,7 +45,7 @@ export default async function handler(req, res) {
       if (seatsError) return send(res, 500, { error: 'Не удалось загрузить игроков' });
       const ids = (seats || []).map(s => s.user_id);
       const { data: players, error: playersError } = ids.length
-        ? await supabase.from('profiles').select('id,username,display_name').in('id', ids)
+        ? await supabase.from('profiles').select('id,username,display_name,telegram_photo_url').in('id', ids)
         : { data: [], error: null };
       if (playersError) return send(res, 500, { error: 'Не удалось загрузить имена игроков' });
       let { data: game } = await supabase.from('poker_games').select('id,hand_no,status,dealer_seat,current_turn_seat,current_bet,min_raise,pot,board,action_deadline,last_action').eq('room_id', room.id).order('hand_no', { ascending: false }).limit(1).maybeSingle();
@@ -51,7 +61,7 @@ export default async function handler(req, res) {
       const { data: myGameSeat } = game ? await supabase.from('poker_game_players').select('hole_cards,stack,street_contribution,last_action,raise_locked').eq('game_id', game.id).eq('user_id', profile.id).maybeSingle() : { data: null };
       return send(res, 200, { room, game, game_players: gamePlayersPublic, my_game_seat: myGameSeat, players: (seats || []).map(s => {
         const p = (players || []).find(x => x.id === s.user_id);
-        return { ...s, name: p?.display_name || p?.username || 'Игрок', avatar_id: s.avatar_id || 'bob', is_me: s.user_id === profile.id };
+        return { ...s, name: p?.display_name || p?.username || 'Игрок', avatar_id: s.avatar_id || 'bob', photo_url: p?.telegram_photo_url || null, is_me: s.user_id === profile.id };
       }), me: profile.id });
     }
 
