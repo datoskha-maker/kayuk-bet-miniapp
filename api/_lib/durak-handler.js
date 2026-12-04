@@ -104,7 +104,7 @@ function finishRound(state, took) {
   return { finished:false };
 }
 function applyAction(original, userId, action, card) {
-  const state = structuredClone(original);
+  const state = JSON.parse(JSON.stringify(original));
   if (state.phase === 'finished' || state.winner) throw new Error('Партия уже завершена');
   if (state.turn !== userId) throw new Error('Сейчас не твой ход');
   if (!['attack','defend','throw','pass','take'].includes(action)) throw new Error('Неизвестное действие');
