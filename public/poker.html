@@ -76,6 +76,34 @@
  #actionPanel .fp-bet-controls input{flex:0 1 58px!important;width:58px!important;max-width:58px!important;min-width:0!important;height:27px!important;padding:3px 2px!important;font-size:9px!important;border-radius:6px!important}
  #actionPanel .fp-action{flex:1 1 0!important;min-width:0!important;height:29px!important;min-height:29px!important;padding:4px 3px!important;font-size:8px!important;line-height:1!important;border-radius:7px!important;white-space:nowrap!important}
 }
+</style><style>
+/* Table community cards stay on the felt; compact mirrors and player HUD */
+@media (orientation:landscape){
+ .fp-playerbar{
+  left:9px!important;right:auto!important;top:8px!important;bottom:auto!important;
+  width:auto!important;max-width:175px!important;min-height:0!important;
+  padding:4px 7px!important;gap:6px!important;border-radius:10px!important;
+  background:#080d13c9!important;z-index:7!important;
+ }
+ .fp-player-avatar{width:22px!important;height:22px!important;flex:0 0 22px!important;font-size:7px!important}
+ .fp-player-meta{flex:1!important;min-width:0!important}
+ .fp-player-meta b{font-size:8px!important;max-width:88px!important}
+ .fp-player-meta small{display:none!important}
+ .fp-stack{font-size:10px!important;white-space:nowrap!important}
+ #boardCardsMini.fp-board-dub{
+  left:auto!important;right:9px!important;top:auto!important;bottom:9px!important;
+  transform:none!important;max-width:48%!important;min-height:0!important;
+  padding:5px!important;gap:3px!important;z-index:8!important;
+ }
+ #boardCardsMini .fp-card{width:clamp(25px,3.8vw,32px)!important;height:clamp(35px,5.2vw,44px)!important;font-size:11px!important}
+}
+@media (orientation:landscape) and (max-height:520px){
+ .fp-playerbar{left:7px!important;top:6px!important;padding:3px 6px!important;max-width:155px!important}
+ .fp-player-avatar{width:20px!important;height:20px!important;flex-basis:20px!important}
+ .fp-stack{font-size:9px!important}
+ #boardCardsMini.fp-board-dub{right:7px!important;bottom:7px!important;padding:4px!important}
+ #boardCardsMini .fp-card{width:25px!important;height:35px!important;font-size:10px!important}
+}
 </style></head><body><div class="wrap" id="lobby">
 <header class="top"><button class="back" onclick="location.href='/casino.html'">← КАЗИНО</button><div class="brand">KAYUK <span>POKER</span></div><div style="width:55px"></div></header>
 <h1 class="heading">Выбери свой стол</h1><p class="sub">Создай покерную комнату для друзей или присоединись к уже открытой. Игра начнётся автоматически, когда все места будут заняты.</p>
