@@ -108,7 +108,7 @@ function applyAction(original, userId, action, card) {
   const state = JSON.parse(JSON.stringify(original));
   if (state.phase === 'finished' || state.winner) throw new Error('Партия уже завершена');
   if (state.turn !== userId) throw new Error('Сейчас не твой ход');
-  if (!['attack','defend','throw','pass','take'].includes(action)) throw new Error('Неизвестное действие');
+  if (!['attack','defend','transfer','throw','pass','take'].includes(action)) throw new Error('Неизвестное действие');
   if (action === 'attack') {
     if (state.phase !== 'attack' || state.attacker !== userId || state.table.length) throw new Error('Сейчас нельзя начинать атаку');
     if (!validCard(card) || !handFor(state,userId).includes(card)) throw new Error('Этой карты нет у тебя на руках');
@@ -118,6 +118,26 @@ function applyAction(original, userId, action, card) {
     state.max_cards = handFor(state,state.defender).length;
     state.phase='defend'; state.turn=state.defender; state.last_thrower=userId;
     state.last_action='Атака: '+card;
+    return {state,finished:false};
+  }
+  if (action === 'transfer') {
+    if (state.mode !== 'perevodnoy') throw new Error('Перевод доступен только в переводном режиме');
+    if (state.phase !== 'defend' || userId !== state.defender) throw new Error('Сейчас нельзя переводить');
+    if (!validCard(card) || !handFor(state,userId).includes(card)) throw new Error('Этой карты нет у тебя на руках');
+    if (!sameRankOnTable(card,state.table)) throw new Error('Для перевода нужна карта того же достоинства, что уже лежит на столе');
+    const nextDefender = nextSeatPlayer(state,userId,p => p.user_id !== userId && !(state.out_order||[]).includes(p.user_id) && handFor(state,p.user_id).length > 0);
+    if (!nextDefender) throw new Error('Некому переводить атаку');
+    if (state.table.length + 1 > handFor(state,nextDefender).length) throw new Error('Нельзя перевести: у следующего игрока недостаточно карт');
+    setHand(state,userId,handFor(state,userId).filter(x=>x!==card));
+    markOut(state,userId);
+    state.table.push({attack_card:card,defend_card:null,attacker_id:userId,transferred:true});
+    state.defender=nextDefender;
+    state.max_cards=handFor(state,nextDefender).length;
+    state.last_thrower=userId;
+    state.passers=[];
+    state.phase='defend';
+    state.turn=nextDefender;
+    state.last_action='Перевод атаки: '+card;
     return {state,finished:false};
   }
   if (action === 'defend') {
@@ -223,7 +243,8 @@ export default async function handler(req,res) {
     const capacity=Number(body.capacity),buyIn=Number(body.buy_in);
     if(!Number.isInteger(capacity)||capacity<2||capacity>6)return send(res,400,{error:'Выбери от 2 до 6 игроков'});
     if(!Number.isSafeInteger(buyIn)||buyIn<500||buyIn>50000)return send(res,400,{error:'Бай-ин должен быть от 500 до 50 000'});
-    result=await supabase.rpc('durak_create_room',{p_user_id:profile.id,p_title:String(body.title||'Стол друзей'),p_capacity:capacity,p_buy_in:buyIn,p_avatar_id:avatarId});
+    const mode=body.mode==='perevodnoy'?'perevodnoy':'podkidnoy';
+    result=await supabase.rpc('durak_create_room',{p_user_id:profile.id,p_title:String(body.title||'Стол друзей'),p_capacity:capacity,p_buy_in:buyIn,p_avatar_id:avatarId,p_mode:mode});
   }else if(body.action==='join'){
     result=await supabase.rpc('durak_join_room',{p_user_id:profile.id,p_code:String(body.code||''),p_avatar_id:avatarId});
   }else if(body.action==='start'){
