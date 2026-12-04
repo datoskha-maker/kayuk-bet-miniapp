@@ -1,4 +1,7 @@
 -- Add the classic transfer variant without changing existing podkidnoy rooms or games.
+alter table public.durak_rooms drop constraint if exists durak_rooms_mode_check;
+alter table public.durak_rooms add constraint durak_rooms_mode_check check(mode in ('podkidnoy','perevodnoy'));
+
 create or replace function public.durak_create_room(
  p_user_id uuid,
  p_title text,
