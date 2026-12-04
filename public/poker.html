@@ -248,7 +248,37 @@ window.poker3dResetHand=()=>{boardCards.forEach(card=>{card.visible=false;card.s
 let previous=performance.now();function animate(){requestAnimationFrame(animate);const t=performance.now()*.001;const dt=Math.min(.04,(performance.now()-previous)/1000);previous=performance.now();key.intensity=95+Math.sin(t*1.25)*4;dealer.position.lerp(dealerTarget,Math.min(1,dt*5));dtext.position.x=dealer.position.x;dtext.position.z=dealer.position.z;tableGroup.rotation.y=Math.sin(t*.12)*.008;chipStacks.forEach((s,i)=>{s.rotation.y=Math.sin(t*.22+i)*.008});boardCards.concat(holeCards).forEach(card=>{if(card.visible)card.scale.lerp(new THREE.Vector3(1,1,1),Math.min(1,dt*10))});renderer.render(scene,camera)}animate();
 }catch(err){console.error('New poker table render error',err);canvas.style.background='radial-gradient(ellipse,#176b53,#0a3e34 68%,#5b3d24 69%,#221b16)';}
 })();
-</script></body></html>
+</script>
+<style>
+/* Compact bottom-left poker controls; move hole-card mirror to the right */
+@media (orientation:landscape){
+ #actionPanel.fp-actions{
+  left:10px!important;right:auto!important;bottom:10px!important;
+  width:min(48vw,520px)!important;max-width:48vw!important;
+  box-sizing:border-box!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"turn" "primary" "secondary"!important;
+  gap:5px!important;padding:6px!important;
+  border-radius:14px!important;
+  background:linear-gradient(135deg,#080d16ed,#111a27ed)!important;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+ }
+ #actionPanel .fp-turn{grid-area:turn!important;font-size:8px!important;line-height:1.15!important}
+ #actionPanel .fp-action-row{grid-area:primary!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px!important}
+ #actionPanel .fp-bet-controls{grid-area:secondary!important;display:grid!important;grid-template-columns:48px repeat(3,minmax(0,1fr))!important;gap:4px!important}
+ #actionPanel .fp-bet-controls input{width:48px!important;min-width:0!important;max-width:none!important;height:29px!important;padding:3px!important;font-size:12px!important}
+ #actionPanel .fp-action{min-width:0!important;min-height:29px!important;height:29px!important;padding:4px 2px!important;font-size:8px!important;letter-spacing:.35px!important;border-radius:8px!important}
+ #myCardsMini.fp-hole-dub{left:auto!important;right:9px!important;top:48%!important;transform:translateY(-50%)!important}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #actionPanel.fp-actions{width:min(43vw,460px)!important;max-width:43vw!important;bottom:8px!important;gap:4px!important;padding:5px!important}
+ #actionPanel .fp-action-row,#actionPanel .fp-bet-controls{gap:3px!important}
+ #actionPanel .fp-action{height:26px!important;min-height:26px!important;font-size:7px!important}
+ #actionPanel .fp-bet-controls input{height:26px!important}
+}
+</style>
+</body></html>
 <style>
 /* Final waiting-room polish: remove central felt/table and redesign bottom HUD */
 .scene-table-wrap{min-height:0!important;height:min(100vw,390px)!important;max-height:390px!important}
