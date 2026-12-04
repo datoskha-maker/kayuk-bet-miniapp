@@ -195,7 +195,8 @@ export default async function handler(req,res) {
       const {data:game,error:gameError}=await supabase.from('durak_games').select('id,hand_no,status,version,state,created_at').eq('room_id',roomId).order('hand_no',{ascending:false}).limit(1).maybeSingle();
       if(gameError)return send(res,500,{error:'Не удалось загрузить партию'});
       const players=(seats||[]).map(s=>{const p=(profiles||[]).find(x=>x.id===s.user_id);return {...s,name:p?.display_name||p?.username||'Игрок',photo_url:p?.telegram_photo_url||null,is_me:s.user_id===profile.id};});
-      return send(res,200,{room,players,game:game?{id:game.id,hand_no:game.hand_no,status:game.status,version:game.version,state:publicState(game.state,profile.id)}:null,me:profile.id});
+      const {data:balanceRow}=await supabase.from('balances').select('balance').eq('user_id',profile.id).maybeSingle();
+      return send(res,200,{room,players,game:game?{id:game.id,hand_no:game.hand_no,status:game.status,version:game.version,state:publicState(game.state,profile.id)}:null,balance:balanceRow?.balance??0,me:profile.id});
     }
     const {data:rooms,error}=await supabase.from('durak_rooms').select('id,code,title,mode,capacity,buy_in,pot,status,host_user_id,created_at').eq('status','waiting').order('created_at',{ascending:false}).limit(40);
     if(error)return send(res,500,{error:'Не удалось загрузить комнаты'});
