@@ -88,18 +88,18 @@ begin
   for v_bet in select value from jsonb_array_elements(p_bets) loop
     v_type := v_bet->>'type';
     v_selection := v_bet->'selection';
-    if v_type not in ('straight','split','street','corner','sixline','dozen','column','red','black','even','odd','low','high') then
+    if v_type is null or v_type not in ('straight','split','street','corner','sixline','dozen','column','red','black','even','odd','low','high') then
       raise exception 'Неизвестный тип ставки';
     end if;
-    if jsonb_typeof(v_bet->'stake') <> 'number' then raise exception 'Некорректная ставка'; end if;
+    if jsonb_typeof(v_bet->'stake') is distinct from 'number' or (v_bet->>'stake')::numeric <> trunc((v_bet->>'stake')::numeric) then raise exception 'Некорректная ставка'; end if;
     v_stake := (v_bet->>'stake')::bigint;
     if v_stake < 1 or v_stake > 1000000 then raise exception 'Ставка должна быть от 1 до 1 000 000'; end if;
     if v_type in ('straight','split','street','corner','sixline') then
-      if jsonb_typeof(v_selection) <> 'array' then raise exception 'Некорректный выбор чисел'; end if;
+      if jsonb_typeof(v_selection) is distinct from 'array' then raise exception 'Некорректный выбор чисел'; end if;
       if jsonb_array_length(v_selection) <> (case v_type when 'straight' then 1 when 'split' then 2 when 'street' then 3 when 'corner' then 4 else 6 end) then
         raise exception 'Некорректное количество чисел для ставки';
       end if;
-      if exists(select 1 from jsonb_array_elements_text(v_selection) as t(value) where t.value::integer < 0 or t.value::integer > 36) then raise exception 'Число должно быть от 0 до 36'; end if;
+      if exists(select 1 from jsonb_array_elements(v_selection) as t(value) where jsonb_typeof(t.value) is distinct from 'number' or (t.value #>> '{}')::integer < 0 or (t.value #>> '{}')::integer > 36) then raise exception 'Число должно быть от 0 до 36'; end if;
       if (select count(distinct value::integer) from jsonb_array_elements_text(v_selection) as t(value)) <> jsonb_array_length(v_selection) then
         raise exception 'В комбинации не должно быть повторяющихся чисел';
       end if;
@@ -130,8 +130,8 @@ begin
         ) then raise exception 'Six Line должен покрывать шесть чисел в двух соседних рядах'; end if;
       end if;
     elsif v_type in ('dozen','column') then
-      if jsonb_typeof(v_selection) <> 'number' or (v_selection::text)::integer not between 1 and 3 then raise exception 'Выбери дюжину или колонку от 1 до 3'; end if;
-    elsif jsonb_typeof(v_selection) <> 'string' or v_selection #>> '{}' <> v_type then
+      if jsonb_typeof(v_selection) is distinct from 'number' or (v_selection::text)::integer not between 1 and 3 then raise exception 'Выбери дюжину или колонку от 1 до 3'; end if;
+    elsif jsonb_typeof(v_selection) is distinct from 'string' or v_selection #>> '{}' <> v_type then
       raise exception 'Некорректная внешняя ставка';
     end if;
     v_total_stake := v_total_stake + v_stake;
