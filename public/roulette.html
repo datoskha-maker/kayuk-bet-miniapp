@@ -29,6 +29,7 @@
 <div class="entrance" id="entrance"><video id="entranceVideo" playsinline preload="auto" src="https://raw.githubusercontent.com/datoskha-maker/kayuk-bet-miniapp/main/%D0%B2%D1%85%D0%BE%D0%B4%20%D0%B2%20%D0%BA%D0%B0%D0%B7%D0%B8%D0%BD%D0%BE.mov"></video><button class="skip" id="skipIntro">ПРОПУСТИТЬ</button></div>
 <div class="toast" id="toast"></div><audio id="rouletteBgm" loop preload="none" src="https://raw.githubusercontent.com/datoskha-maker/kayuk-bet-miniapp/main/%D0%B7%D0%B2%D1%83%D0%BA%20%D1%84%D0%BE%D0%BD%D0%BE%D0%B2%D1%8B%D0%B8%CC%86%20%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE%20%D1%8D%D0%BA%D1%80%D0%B0%D0%BD%D0%B0%20%D0%BA%D0%B0%D0%B7%D0%B8%D0%BD%D0%BE.mp3"></audio>
 <script>
+const $=id=>document.getElementById(id);
 const tg=window.Telegram?.WebApp;try{tg?.ready();tg?.expand()}catch(e){}
 const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
@@ -38,7 +39,7 @@ const bgm=$('rouletteBgm');bgm.volume=.22;
 let audioContext=null;
 function tone(freq=900,duration=.06,volume=.035,type='sine'){if(!state.sound)return;try{audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();if(audioContext.state==='suspended')audioContext.resume();const o=audioContext.createOscillator(),g=audioContext.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(volume,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+duration)}catch(e){}}
 function spinSounds(){if(!state.sound)return;let n=0;const tick=()=>{tone(780+(n%4)*75,.045,.025,'square');n++;if(n<25)setTimeout(tick,70+n*13);else{tone(520,.3,.06,'triangle');setTimeout(()=>tone(790,.42,.045,'sine'),170)}};tick();if(bgm.paused)bgm.play().catch(()=>{})}
-const $=id=>document.getElementById(id);
+
 function color(n){return n===0?'green':RED.has(n)?'red':'black'}
 function fmt(n){return new Intl.NumberFormat('ru-RU').format(n)+' ₽'}
 function toast(s){const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',2800)}
