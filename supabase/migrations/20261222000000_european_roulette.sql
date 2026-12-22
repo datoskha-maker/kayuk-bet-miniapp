@@ -70,6 +70,7 @@ declare
   v_hit boolean;
   v_payout bigint;
   v_raw bigint;
+  v_bytes bytea;
 begin
   if p_user_id is null or p_idempotency_key is null then raise exception 'Некорректный запрос'; end if;
   if jsonb_typeof(p_bets) <> 'array' or jsonb_array_length(p_bets) < 1 or jsonb_array_length(p_bets) > 100 then
@@ -95,10 +96,10 @@ begin
     if v_stake < 1 or v_stake > 1000000 then raise exception 'Ставка должна быть от 1 до 1 000 000'; end if;
     if v_type in ('straight','split','street','corner','sixline') then
       if jsonb_typeof(v_selection) <> 'array' then raise exception 'Некорректный выбор чисел'; end if;
-      if jsonb_array_length(v_selection) <> case v_type when 'straight' then 1 when 'split' then 2 when 'street' then 3 when 'corner' then 4 else 6 end then
+      if jsonb_array_length(v_selection) <> (case v_type when 'straight' then 1 when 'split' then 2 when 'street' then 3 when 'corner' then 4 else 6 end) then
         raise exception 'Некорректное количество чисел для ставки';
       end if;
-      if exists(select 1 from jsonb_array_elements_text(v_selection) x where x::integer < 0 or x::integer > 36) then raise exception 'Число должно быть от 0 до 36'; end if;
+      if exists(select 1 from jsonb_array_elements_text(v_selection) as t(value) where t.value::integer < 0 or t.value::integer > 36) then raise exception 'Число должно быть от 0 до 36'; end if;
     elsif v_type in ('dozen','column') then
       if jsonb_typeof(v_selection) <> 'number' or (v_selection::text)::integer not between 1 and 3 then raise exception 'Выбери дюжину или колонку от 1 до 3'; end if;
     elsif jsonb_typeof(v_selection) <> 'string' or v_selection #>> '{}' <> v_type then
@@ -113,11 +114,12 @@ begin
 
   -- Uniform cryptographic draw: reject the small modulo-bias tail of uint32.
   loop
+    v_bytes := extensions.gen_random_bytes(4);
     v_raw := (
-      get_byte(extensions.gen_random_bytes(4),0)::bigint * 16777216 +
-      get_byte(extensions.gen_random_bytes(4),1)::bigint * 65536 +
-      get_byte(extensions.gen_random_bytes(4),2)::bigint * 256 +
-      get_byte(extensions.gen_random_bytes(4),3)::bigint
+      get_byte(v_bytes,0)::bigint * 16777216 +
+      get_byte(v_bytes,1)::bigint * 65536 +
+      get_byte(v_bytes,2)::bigint * 256 +
+      get_byte(v_bytes,3)::bigint
     );
     exit when v_raw < 4294967271;
   end loop;
