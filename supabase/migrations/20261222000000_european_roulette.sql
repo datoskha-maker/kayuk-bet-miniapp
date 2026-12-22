@@ -121,7 +121,7 @@ begin
       get_byte(v_bytes,2)::bigint * 256 +
       get_byte(v_bytes,3)::bigint
     );
-    exit when v_raw < 4294967271;
+    exit when v_raw < 4294960000;
   end loop;
   v_number := (v_raw % 37)::integer;
   v_color := case when v_number = 0 then 'green'
