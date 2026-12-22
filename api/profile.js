@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import pokerHandler from './_lib/poker-handler.js';
 import durakHandler from './_lib/durak-handler.js';
+import rouletteHandler from './_lib/roulette-handler.js';
 
 function verifyTelegramInitData(initData, botToken) {
   if (!initData) return { user: null, reason: 'missing_init_data' };
@@ -36,6 +37,7 @@ function verifyTelegramInitData(initData, botToken) {
 export default async function handler(req, res) {
   if (req.query?.scope === 'poker') return pokerHandler(req, res);
   if (req.query?.scope === 'durak') return durakHandler(req, res);
+  if (req.query?.scope === 'roulette') return rouletteHandler(req, res);
   res.setHeader('Cache-Control', 'no-store');
   if (!['GET', 'POST'].includes(req.method)) {
     res.setHeader('Allow', 'GET, POST');
