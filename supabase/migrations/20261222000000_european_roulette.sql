@@ -100,6 +100,35 @@ begin
         raise exception 'Некорректное количество чисел для ставки';
       end if;
       if exists(select 1 from jsonb_array_elements_text(v_selection) as t(value) where t.value::integer < 0 or t.value::integer > 36) then raise exception 'Число должно быть от 0 до 36'; end if;
+      if (select count(distinct value::integer) from jsonb_array_elements_text(v_selection) as t(value)) <> jsonb_array_length(v_selection) then
+        raise exception 'В комбинации не должно быть повторяющихся чисел';
+      end if;
+      if v_type = 'split' then
+        if exists(select 1 from jsonb_array_elements_text(v_selection) as t(value) where value::integer = 0) then raise exception 'Для split выбери два соседних числа от 1 до 36'; end if;
+        if not (
+          abs((v_selection->>0)::integer-(v_selection->>1)::integer)=3 or
+          (abs((v_selection->>0)::integer-(v_selection->>1)::integer)=1 and
+           floor(((least((v_selection->>0)::integer,(v_selection->>1)::integer)-1)::numeric)/3)=floor(((greatest((v_selection->>0)::integer,(v_selection->>1)::integer)-1)::numeric)/3))
+        ) then raise exception 'Split должен покрывать два соседних числа'; end if;
+      elsif v_type = 'street' then
+        if (select max(value::integer)-min(value::integer) from jsonb_array_elements_text(v_selection) as t(value)) <> 2 or
+           (select min(value::integer) from jsonb_array_elements_text(v_selection) as t(value)) % 3 <> 1 then raise exception 'Street должен покрывать один ряд из трёх чисел'; end if;
+      elsif v_type = 'corner' then
+        if not exists(
+          select 1 from generate_series(1,32) as s(n)
+          where s.n % 3 = 1 and
+            v_selection @> jsonb_build_array(s.n) and v_selection @> jsonb_build_array(s.n+1) and
+            v_selection @> jsonb_build_array(s.n+3) and v_selection @> jsonb_build_array(s.n+4)
+        ) then raise exception 'Corner должен покрывать четыре числа в квадрате'; end if;
+      elsif v_type = 'sixline' then
+        if not exists(
+          select 1 from generate_series(1,31) as s(n)
+          where s.n % 3 = 1 and
+            v_selection @> jsonb_build_array(s.n) and v_selection @> jsonb_build_array(s.n+1) and
+            v_selection @> jsonb_build_array(s.n+2) and v_selection @> jsonb_build_array(s.n+3) and
+            v_selection @> jsonb_build_array(s.n+4) and v_selection @> jsonb_build_array(s.n+5)
+        ) then raise exception 'Six Line должен покрывать шесть чисел в двух соседних рядах'; end if;
+      end if;
     elsif v_type in ('dozen','column') then
       if jsonb_typeof(v_selection) <> 'number' or (v_selection::text)::integer not between 1 and 3 then raise exception 'Выбери дюжину или колонку от 1 до 3'; end if;
     elsif jsonb_typeof(v_selection) <> 'string' or v_selection #>> '{}' <> v_type then
