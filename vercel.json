@@ -3,6 +3,10 @@
     {
       "source": "/api/poker",
       "destination": "/api/profile?scope=poker"
+    },
+    {
+      "source": "/api/roulette",
+      "destination": "/api/profile?scope=roulette"
     }
   ],
   "headers": [
