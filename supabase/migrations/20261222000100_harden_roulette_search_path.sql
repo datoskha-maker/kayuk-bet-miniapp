@@ -1,0 +1,1 @@
+ALTER FUNCTION public.roulette_play(uuid,jsonb,uuid) SET search_path = pg_catalog, public, extensions, pg_temp;
