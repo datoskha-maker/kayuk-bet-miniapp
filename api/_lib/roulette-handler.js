@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { verifyTelegramInitData } from './_lib/telegram.js';
+import { verifyTelegramInitData } from './telegram.js';
 
 const send = (res, status, body) => res.status(status).json(body);
 
